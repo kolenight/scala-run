@@ -1,5 +1,5 @@
 # Build stage
-FROM openjdk:21-jdk-slim AS build
+FROM eclipse-temurin:21-jdk AS build
 WORKDIR /app
 
 # Copy the entire project
@@ -9,7 +9,7 @@ COPY . .
 RUN ./gradlew :backend:shadowJar --no-daemon
 
 # Run stage
-FROM openjdk:21-slim
+FROM eclipse-temurin:21-jre
 WORKDIR /app
 
 # Copy the JAR from the build stage
