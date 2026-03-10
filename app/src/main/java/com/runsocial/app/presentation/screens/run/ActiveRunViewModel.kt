@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.runsocial.app.R
 import java.time.LocalDateTime
 import java.util.UUID
 import javax.inject.Inject
@@ -432,7 +433,7 @@ class ActiveRunViewModel @Inject constructor(
                 id = "",
                 creatorId = currentUserId ?: "",
                 title = "__JOINT_RUN__",
-                description = "Started from proximity invite",
+                description = context.getString(R.string.meeting_proximity_description),
                 startPoint = com.runsocial.app.domain.model.LatLng(_uiState.value.currentLatitude ?: 0.0, _uiState.value.currentLongitude ?: 0.0),
                 scheduledTime = java.time.LocalDateTime.now(),
                 maxParticipants = 2,

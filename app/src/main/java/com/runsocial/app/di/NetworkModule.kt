@@ -23,7 +23,7 @@ import javax.inject.Singleton
 object NetworkModule {
 
     // Use 10.0.2.2 for Android Emulator to access localhost of the host machine
-    private const val BASE_URL = "http://10.0.2.2:8080/"
+    private const val BASE_URL = "https://scala-run-production.up.railway.app/"
 
     @Provides
     @Singleton

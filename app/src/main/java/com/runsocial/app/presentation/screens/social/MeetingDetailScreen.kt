@@ -86,7 +86,7 @@ fun MeetingDetailScreen(
                 // Description
                 item {
                     Text(
-                        text = meeting.description,
+                        text = stringResource(id = R.string.meeting_proximity_description),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

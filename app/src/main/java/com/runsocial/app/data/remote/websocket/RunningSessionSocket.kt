@@ -27,7 +27,7 @@ class RunningSessionSocket @Inject constructor(
         if (webSocket != null) return // Already connected
 
         val request = Request.Builder()
-            .url("ws://10.0.2.2:8080/ws/run-session/$meetingId")
+            .url("wss://scala-run-production.up.railway.app/ws/run-session/$meetingId")
             .addHeader("Authorization", "Bearer $token")
             .build()
 
