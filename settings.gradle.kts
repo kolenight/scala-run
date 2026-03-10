@@ -23,9 +23,12 @@ dependencyResolutionManagement {
 rootProject.name = "RunSocial"
 include(":backend")
 
-// Only include Android app if not in CI (Railway/other build environments)
-// and if Android environment is likely present
-if (System.getenv("CI") == null) {
+// Avoid including :app on CI/Cloud platforms to prevent Android SDK errors
+val isCloudBuild = System.getenv("RAILWAY_ENVIRONMENT") != null || 
+                   System.getenv("CI") != null || 
+                   System.getenv("GITHUB_ACTIONS") != null
+
+if (!isCloudBuild) {
     include(":app")
 }
 
