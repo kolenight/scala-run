@@ -385,4 +385,6 @@
     <string name="stat_km">Км Всего</string>
     <string name="stat_month_km">Км за месяц</string>
     <string name="title_achievements">Награды</string>
+
+    <string name="meeting_proximity_description">Начато по приглашению рядом</string>
 </resources>

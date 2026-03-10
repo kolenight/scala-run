@@ -379,4 +379,6 @@
     <string name="stat_km">Total Km</string>
     <string name="stat_month_km">Month Km</string>
     <string name="title_achievements">Achievements</string>
+
+    <string name="meeting_proximity_description">Started from proximity invite</string>
 </resources>
