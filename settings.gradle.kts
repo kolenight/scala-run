@@ -21,6 +21,11 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "RunSocial"
-include(":app")
 include(":backend")
+
+// Only include Android app if not in CI (Railway/other build environments)
+// and if Android environment is likely present
+if (System.getenv("CI") == null) {
+    include(":app")
+}
 
