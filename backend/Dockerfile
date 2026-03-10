@@ -13,7 +13,7 @@ FROM eclipse-temurin:21-jre
 WORKDIR /app
 
 # Copy the JAR from the build stage
-COPY --from=build /app/backend/build/libs/backend-0.0.1-all.jar app.jar
+COPY --from=build /app/backend/build/libs/backend-all.jar app.jar
 
 # Expose the port (Ktor default 8080)
 EXPOSE 8080
