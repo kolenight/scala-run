@@ -1,0 +1,45 @@
+# IDE
+.idea/
+.vscode/
+*.iml
+*.iws
+.project
+.settings/
+.classpath
+bin/
+.kotlin/
+
+# Build
+build/
+app/build/
+backend/build/
+.gradle/
+local.properties
+.DS_Store
+
+# Logs
+*.log
+error_log.txt
+full_build_log*.txt
+
+# Secrets/Sensitive
+.env
+google-services.json
+app/google-services.json
+backend/src/main/resources/google-services.json
+
+# Java/Kotlin
+*.class
+*.pyc
+
+# Android
+capture.png
+*.apk
+*.aar
+*.ap_
+*.dex
+/captures/
+output.json
+
+# Ktor/Backend
+/backend/backend.log

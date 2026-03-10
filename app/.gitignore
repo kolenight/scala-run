@@ -1,0 +1,12 @@
+# Android build
+/build/
+*.apk
+*.aar
+*.ap_
+*.dex
+/captures/
+output.json
+
+# Local config
+local.properties
+google-services.json

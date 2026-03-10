@@ -1,0 +1,388 @@
+<resources>
+    <string name="app_name">Scala run</string>
+    
+    <!-- Auth -->
+    <string name="login">Войти</string>
+    <string name="register">Регистрация</string>
+    <string name="email">Email</string>
+    <string name="password">Пароль</string>
+    <string name="confirm_password">Подтвердите пароль</string>
+    <string name="forgot_password">Забыли пароль?</string>
+    <string name="no_account">Нет аккаунта?</string>
+    <string name="have_account">Уже есть аккаунт?</string>
+    <string name="logout">Выйти</string>
+    <string name="reset_password_title">Сброс пароля</string>
+    <string name="reset_password_description">Введите ваш email и мы отправим вам ссылку для сброса пароля</string>
+    <string name="send_reset_link">Отправить ссылку</string>
+    <string name="reset_email_sent">Письмо отправлено!</string>
+    <string name="reset_email_sent_description">Проверьте вашу почту и следуйте инструкциям для сброса пароля</string>
+    <string name="invalid_email">Некорректный email</string>
+    <string name="password_too_short">Пароль слишком короткий</string>
+    <string name="password_strength">Надежность пароля</string>
+    <string name="password_weak">Слабый</string>
+    <string name="password_fair">Средний</string>
+    <string name="password_good">Хороший</string>
+    <string name="password_strong">Сильный</string>
+    <string name="default_user_name">Бегун</string>
+    <string name="motivation_run_today">Отличный день для пробежки!</string>
+    <string name="motivation_start_today">Начните свой путь сегодня!</string>
+    <string name="motivation_keep_going">Отличное начало! Продолжайте!</string>
+    <string name="motivation_reached_dist">Вы уже пробежали %d км! 💪</string>
+    <string name="motivation_almost_100">Почти 100 км! Вы молодец!</string>
+    <string name="motivation_impressive_dist">Впечатляющие %d км! 🏆</string>
+    <string name="code">Код</string>
+    <string name="error_invalid_code">Неверный код (6 цифр)</string>
+    <string name="enter_code_description">Введите 6-значный код, отправленный на вашу почту</string>
+    <string name="enter_new_password_description">Введите новый пароль для вашего аккаунта</string>
+    <string name="confirm_reset">Сбросить пароль</string>
+    <string name="submit">Подтвердить</string>
+    
+    <!-- Navigation -->
+    <string name="nav_home">Главная</string>
+    <string name="nav_run">Бег</string>
+    <string name="nav_social">Вместе</string>
+    <string name="nav_profile">Профиль</string>
+    
+    <!-- Run -->
+    <string name="start_run">Начать пробежку</string>
+    <string name="pause_run">Пауза</string>
+    <string name="resume_run">Продолжить</string>
+    <string name="stop_run">Завершить</string>
+    <string name="distance">Дистанция</string>
+    <string name="time">Время</string>
+    <string name="pace">Темп</string>
+    <string name="km">км</string>
+    <string name="min_km">мин/км</string>
+    
+    <!-- Stats -->
+    <string name="total_distance">Общий пробег</string>
+    <string name="total_time">Общее время</string>
+    <string name="total_runs">Забегов</string>
+    <string name="this_week">Эта неделя</string>
+    <string name="this_month">Этот месяц</string>
+    
+    <!-- Social -->
+    <string name="create_meeting">Создать встречу</string>
+    <string name="join_meeting">Присоединиться</string>
+    <string name="nearby_meetings">Встречи рядом</string>
+    <string name="participants">Участники</string>
+    
+    <!-- Ghost -->
+    <string name="ghost_mode">Режим Призрак</string>
+    <string name="race_ghost">Соревноваться с собой</string>
+    <string name="personal_best">Личный рекорд</string>
+    <string name="ahead">Впереди</string>
+    <string name="behind">Позади</string>
+    
+    <!-- Training Plans -->
+    <string name="training_plans">Планы тренировок</string>
+    <string name="set_goal">Установить цель</string>
+    <string name="couch_to_5k">С дивана до 5К</string>
+    <string name="half_marathon">Полумарафон</string>
+    
+    <!-- Achievements -->
+    <string name="achievements">Достижения</string>
+    <string name="unlocked">Получено</string>
+    <string name="locked">Заблокировано</string>
+    
+    <!-- Permissions -->
+    <string name="location_permission_required">Требуется разрешение на геолокацию</string>
+    <string name="location_permission_rationale">Для отслеживания вашей пробежки нам нужен доступ к геолокации</string>
+    <string name="notification_permission_required">Требуется разрешение на уведомления</string>
+    
+    <!-- Notification -->
+    <string name="tracking_notification_title">Пробежка активна</string>
+    <string name="tracking_notification_text">%1$s км • %2$s</string>
+    <string name="notification_channel_tracking">Отслеживание пробежки</string>
+    <string name="notification_channel_sync">Синхронизация</string>
+    
+    <!-- Errors -->
+    <string name="error_network">Ошибка сети. Проверьте подключение</string>
+    <string name="error_timeout">Превышено время ожидания</string>
+    <string name="error_no_internet">Нет подключения к интернету</string>
+    <string name="error_unauthorized">Сессия истекла. Войдите снова</string>
+    <string name="error_forbidden">Доступ запрещен</string>
+    <string name="error_not_found">Ресурс не найден</string>
+    <string name="error_server">Внутренняя ошибка сервера</string>
+    <string name="error_location">Не удалось получить местоположение</string>
+    <string name="error_unknown">Произошла ошибка</string>
+    
+    <!-- General -->
+    <string name="save">Сохранить</string>
+    <string name="cancel">Отмена</string>
+    <string name="ok">ОК</string>
+    <string name="select">Выбрать</string>
+    <string name="distance_km_format">%.1f км</string>
+    <string name="friend">Друг</string>
+    <string name="delete">Удалить</string>
+    <string name="edit">Редактировать</string>
+    <string name="settings">Настройки</string>
+    <string name="loading">Загрузка...</string>
+    <string name="offline_mode">Офлайн режим</string>
+    <string name="sync_pending">Ожидает синхронизации</string>
+    
+    <!-- Settings -->
+    <string name="appearance">Внешний вид</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="theme_system">Как в системе</string>
+    <string name="language">Язык</string>
+    <string name="account">Аккаунт</string>
+    <string name="change_password">Сменить пароль</string>
+    <string name="current_password">Текущий пароль</string>
+    <string name="new_password">Новый пароль</string>
+    <string name="password_changed_success">Пароль успешно изменен!</string>
+    <string name="back">Назад</string>
+    <string name="ok_caps">ОК</string>
+    
+    <!-- Profile -->
+    <string name="profile">Профиль</string>
+    <string name="edit_profile">Редактировать профиль</string>
+    <string name="edit_profile_desc">Имя, фото, настройки</string>
+    <string name="logout_account">Выйти из аккаунта</string>
+    <string name="total_label">всего</string>
+    <string name="hours_label">часов</string>
+    <string name="in_motion">в движении</string>
+    <string name="completed">завершено</string>
+    
+    <!-- Home -->
+    <string name="hello">Привет, %1$s 👋</string>
+    <string name="recent_runs">Последние пробежки</string>
+    <string name="no_runs_yet">Пока нет пробежек</string>
+    <string name="start_first_run">Начните свою первую пробежку!</string>
+    <string name="your_stats">Ваша статистика</string>
+    <string name="km_weekly">км за неделю</string>
+    <string name="km_monthly">км за месяц</string>
+    <string name="runs_count">пробежек</string>
+    <string name="stats_short">Статы</string>
+    <string name="history">История</string>
+    <string name="together">Вместе</string>
+    <string name="rewards">Награды</string>
+    <string name="ghost">Призрак</string>
+    <string name="plans">Планы</string>
+    <string name="km_h">км/ч</string>
+    <string name="unknown_runner">Неизвестный бегун</string>
+    <string name="meeting_detail_distance">Дистанция: %1$s км</string>
+    <string name="meeting_detail_time">Время: %1$s</string>
+    <string name="meeting_detail_pace">Темп: %1$s км/ч</string>
+    <string name="run_results_title">Результаты пробежки</string>
+    
+    <!-- Ghost Mode -->
+    <string name="ghost_mode_title">Выбери призрака 👻</string>
+    <string name="previous_victories">Твои предыдущие победы</string>
+    <string name="personal_best_label">Личный рекорд 🏆</string>
+    <string name="ghost_run_label">Пробежка</string>
+    <string name="no_ghosts_yet">Призраков пока нет</string>
+    <string name="no_ghosts_desc">Заверши свою первую пробежку, чтобы соревноваться с собой!</string>
+
+    <!-- Social -->
+    <string name="social_title">Совместный бег</string>
+    <string name="refresh">Обновить</string>
+    <string name="map_nearby">Карта встреч рядом</string>
+    <string name="no_meetings_yet">Встреч пока нет</string>
+    <string name="upcoming_meetings">Ближайшие встречи</string>
+    <string name="retry">Повторить</string>
+    <string name="details">Детали</string>
+    <string name="no_description">Без описания</string>
+    <string name="tab_invites">Приглашения</string>
+    <string name="tab_active_meetings">Активные</string>
+    <string name="tab_completed_meetings">Завершённые</string>
+    <string name="no_active_meetings">У вас нет активных встреч</string>
+    <string name="no_completed_meetings">У вас пока нет завершённых пробежек</string>
+    <string name="no_invites_message">У вас нет новых приглашений</string>
+    <string name="incoming_invites_title">Входящие приглашения</string>
+    <string name="invite_from">Приглашение от %1$s</string>
+    <string name="invite_run">Забег: %1$s</string>
+    
+    <!-- Meeting Details -->
+    <string name="meeting_details">Детали встречи</string>
+    <string name="participants_count">Участники (%1$d/%2$d)</string>
+    <string name="start_social_run">Начать бег</string>
+    <string name="leave">Выйти</string>
+    <string name="join">Присоединиться</string>
+    
+    <!-- Edit Profile -->
+    <string name="change_photo">Изменить фото</string>
+    <string name="display_name">Отображаемое имя(Логин)</string>
+    <string name="save_changes">Сохранить изменения</string>
+    <string name="new_meeting_title">Новая встреча</string>
+    <string name="basic_info_label">Основная информация</string>
+    <string name="meeting_title_label">Название</string>
+    <string name="meeting_title_placeholder">Напр. Утренняя пробежка в парке</string>
+    <string name="description_label">Описание</string>
+    <string name="description_placeholder">Опишите темп, маршрут или место сбора...</string>
+    <string name="run_details_label">Детали забега</string>
+    <string name="distance_km_label">Дистанция (км)</string>
+    <string name="participants_label">Участники:</string>
+    <string name="select_time">Выберите время</string>
+
+    <string name="select_date_time_label">Дата и время</string>
+    <string name="invite_friends_label">Пригласить друзей</string>
+    <string name="no_friends_selected">Никто не выбран</string>
+    <string name="selected_count">Выбрано: %1$d</string>
+    <string name="choose_friends_title">Выберите друзей</string>
+    <string name="no_friends_warning">У вас пока нет друзей :(</string>
+    <string name="confirmation_title">Подтверждение</string>
+    <string name="change_email_password_prompt">Для смены Email введите текущий пароль:</string>
+    
+    <!-- History -->
+    <string name="history_title">История тренировок 📜</string>
+    <string name="distance_label">Дистанция</string>
+    <string name="speed_label">Скорость</string>
+    <string name="no_runs_history">Никаких тренировок пока нет</string>
+    <string name="no_runs_history_desc">Твоя история начнется с твоей первой пробежки!</string>
+
+    <!-- Stats -->
+    <string name="stats_title">Моя Статистика 📊</string>
+    <string name="total_distance_caps">ОБЩАЯ ДИСТАНЦИЯ</string>
+    <string name="weekly">За неделю</string>
+    <string name="monthly">За месяц</string>
+    <string name="total_runs_label">Всего забегов</string>
+    <string name="total_time_label">Общее время</string>
+    <string name="your_achievements">Твои Достижения</string>
+    <string name="achievements_desc_stats">Загляни в раздел наград, чтобы увидеть свой прогресс!</string>
+
+    <!-- Achievements -->
+    <string name="achievements_title">Достижения</string>
+    <string name="achievements_obtained">%1$d из %2$d достижений получено</string>
+    <string name="all_achievements">Все достижения</string>
+
+    <!-- Run Screen -->
+    <string name="kilometers">километров</string>
+    <string name="speed_unit_kmh">Скорость (км/ч)</string>
+    <string name="ahead_by">Впереди на %1$.0f м</string>
+    <string name="behind_by">Позади на %1$.0f м</string>
+    <string name="on_pace_ghost">Вровень с призраком</string>
+    <string name="discard">Отменить</string>
+    <string name="resume">Продолжить</string>
+    <string name="pause">Пауза</string>
+    <string name="finish">Завершить</string>
+
+    <!-- Run Summary -->
+    <string name="run_completed">Тренировка завершена!</string>
+    <string name="close">Закрыть</string>
+    <string name="share">Поделиться</string>
+    <string name="done">Готово</string>
+    <string name="great_job">Отличная работа! 🎉</string>
+    <string name="avg_speed">Средняя скорость</string>
+    <string name="calories">Калории</string>
+    <string name="kcal">ккал</string>
+    <string name="error_run_not_found">Ошибка: тренировка не найдена</string>
+
+    <!-- Auth -->
+    <string name="slogan">Бегай вместе. Стремись к большему.</string>
+    <string name="login_title">Войти</string>
+    <string name="register_title">Зарегистрироваться</string>
+    <string name="create_account">Создайте аккаунт</string>
+    <string name="confirm_password_label">Подтвердите пароль</string>
+    <string name="passwords_dont_match">Пароли не совпадают</string>
+    <string name="start_journey">Начните свой путь к целям</string>
+    <string name="no_account_link">Нет аккаунта?</string>
+
+    <!-- Auth Errors -->
+    <string name="error_enter_valid_email">Введите корректный email</string>
+    <string name="error_enter_password">Введите пароль</string>
+    <string name="error_login">Ошибка входа</string>
+    <string name="error_register">Ошибка регистрации</string>
+    <string name="error_name_length">Имя должно содержать от 2 до 50 символов</string>
+    <string name="error_send_email">Ошибка отправки письма</string>
+    <string name="error_password_min6">Пароль должен содержать минимум 6 символов</string>
+    <string name="error_password_too_long">Пароль слишком длинный</string>
+    <string name="error_name_empty">Имя не может быть пустым</string>
+    <string name="error_email_empty">Email не может быть пустым</string>
+    <string name="error_meeting_not_found">Встреча не найдена</string>
+    <string name="error_join_meeting_failed">Не удалось присоединиться</string>
+    <string name="error_leave_meeting_failed">Не удалось выйти из встречи</string>
+    <string name="error_load_invites_failed">Ошибка загрузки приглашений: %1$s</string>
+    <string name="error_respond_invite_failed">Ошибка ответа на приглашение</string>
+    <string name="error_title_empty">Заголовок не может быть пустым</string>
+    <string name="error_create_meeting_failed">Ошибка при создании встречи</string>
+    <string name="tracking_notification_content_desc">Отслеживаем вашу пробежку...</string>
+    
+    <!-- Backend Error Mapping -->
+    <string name="error_invalid_email_format">Неверный формат email</string>
+    <string name="error_user_not_found">Пользователь не найден</string>
+    <string name="error_wrong_password">Неверный пароль</string>
+    <string name="error_wrong_old_password">Неверный старый пароль</string>
+    <string name="error_update_failed">Ошибка обновления</string>
+    <string name="error_invalid_expired_code">Неверный или просроченный код</string>
+    <string name="error_email_taken">Email уже занят</string>
+    <string name="error_user_exists">Пользователь уже существует</string>
+    <string name="error_invalid_credentials">Неверные учетные данные</string>
+    <string name="error_password_same">Новый пароль не должен совпадать с прежним</string>
+    
+    <string name="success_reset_code_sent">Если email существует, код сброса отправлен</string>
+    <string name="success_password_reset">Пароль успешно сброшен</string>
+    <string name="success_email_updated">Email успешно обновлен</string>
+
+    <!-- Friends -->
+    <string name="friends_title">Друзья</string>
+    <string name="friends_tab">Друзья</string>
+    <string name="requests_tab">Запросы</string>
+    <string name="search_tab">Поиск</string>
+    <string name="search_users_hint">Поиск по логину или email…</string>
+    <string name="add_friend">Добавить</string>
+    <string name="accept_friend">Принять</string>
+    <string name="decline_friend">Отклонить</string>
+    <string name="remove_friend">Удалить</string>
+    <string name="invite_to_run">Пригласить на пробежку</string>
+    <string name="no_friends_yet">Друзей пока нет</string>
+    <string name="no_friends_desc">Найди друзей через поиск!</string>
+    <string name="no_requests">Нет входящих запросов</string>
+    <string name="request_sent">Запрос отправлен</string>
+    <string name="friend_request_from">хочет добавить вас в друзья</string>
+    <string name="search_results_empty">Ничего не найдено</string>
+    <string name="already_friends">Уже в друзьях</string>
+    <string name="pending">Ожидает</string>
+    <string name="friend_nearby">Друг рядом!</string>
+    <string name="invite_to_run_short">Пригласить</string>
+    <string name="joint_run_invite">Совместный забег</string>
+    <string name="joint_run_with_friend">Совместная пробежка с %s</string>
+    <string name="friend_invites_you">%s приглашает вас на совместный забег!</string>
+    <string name="accept">Принять</string>
+    <string name="decline">Отклонить</string>
+    <string name="joining_joint_run">Подключение к забегу...</string>
+    <string name="tier_bronze">Бронза</string>
+    <string name="tier_silver">Серебро</string>
+    <string name="tier_gold">Золото</string>
+    <string name="tier_platinum">Платина</string>
+    <string name="duration_hm_format">%1$dч %2$dм</string>
+    <string name="duration_m_format">%1$dм</string>
+    
+    <!-- Achievements -->
+    <string name="achievement_first_km_title">Первый километр</string>
+    <string name="achievement_first_km_desc">Пробегите свой первый километр</string>
+    <string name="achievement_5k_title">5К Финишер</string>
+    <string name="achievement_5k_desc">Пробегите 5 км за одну тренировку</string>
+    <string name="achievement_10k_title">10К Финишер</string>
+    <string name="achievement_10k_desc">Пробегите 10 км за одну тренировку</string>
+    <string name="achievement_half_marathon_title">Полумарафонец</string>
+    <string name="achievement_half_marathon_desc">Пробегите 21.1 км за одну тренировку</string>
+    <string name="achievement_marathon_title">Марафонец</string>
+    <string name="achievement_marathon_desc">Пробегите 42.2 км за одну тренировку</string>
+    <string name="achievement_hundred_km_title">Сотня</string>
+    <string name="achievement_hundred_km_desc">Пробегите 100 км всего</string>
+    <string name="achievement_five_hundred_km_title">500 км клуб</string>
+    <string name="achievement_five_hundred_km_desc">Пробегите 500 км всего</string>
+    <string name="achievement_week_streak_title">Неделя бега</string>
+    <string name="achievement_week_streak_desc">Бегайте 7 дней подряд</string>
+    <string name="achievement_month_streak_title">Месяц бега</string>
+    <string name="achievement_month_streak_desc">Бегайте 30 дней подряд</string>
+    <string name="achievement_social_run_title">Социальный бегун</string>
+    <string name="achievement_social_run_desc">Примите участие в совместном забеге</string>
+    <string name="achievement_beat_ghost_title">Призракоборец</string>
+    <string name="achievement_beat_ghost_desc">Побейте свой личный рекорд</string>
+    <string name="achievement_early_bird_title">Ранняя пташка</string>
+    <string name="achievement_early_bird_desc">Сделайте пробежку до 6 утра</string>
+    <string name="achievement_night_owl_title">Ночная сова</string>
+    <string name="achievement_night_owl_desc">Сделайте пробежку после 22:00</string>
+    <string name="total_distance_label">Общая дистанция</string>
+    <string name="avg_speed_label">Средняя скорость</string>
+    <string name="delete_run_confirmation">Вы уверены, что хотите удалить эту тренировку?</string>
+    
+    <string name="profile_title">Профиль</string>
+    <string name="stat_runs">Пробежки</string>
+    <string name="stat_km">Км Всего</string>
+    <string name="stat_month_km">Км за месяц</string>
+    <string name="title_achievements">Награды</string>
+</resources>
