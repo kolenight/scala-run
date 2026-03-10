@@ -95,13 +95,13 @@ fun EditProfileScreen(
                             tint = Primary
                         )
                     }
-                    
+
                     TextButton(onClick = { /* Image Picker TODO */ }) {
                         Text(stringResource(R.string.change_photo), color = Primary)
                     }
-                    
+
                     Spacer(modifier = Modifier.height(24.dp))
-                    
+
                     OutlinedTextField(
                         value = uiState.displayName,
                         onValueChange = viewModel::onDisplayNameChange,
@@ -123,7 +123,7 @@ fun EditProfileScreen(
                         singleLine = true,
                         isError = uiState.error != null
                     )
-                    
+
                     if (uiState.error != null) {
                         Text(
                             text = uiState.error!!.asString(),
@@ -132,9 +132,9 @@ fun EditProfileScreen(
                             modifier = Modifier.padding(top = 4.dp, start = 16.dp).align(Alignment.Start)
                         )
                     }
-                    
+
                     Spacer(modifier = Modifier.height(32.dp))
-                    
+
                     Button(
                         onClick = { viewModel.onSaveClicked() },
                         modifier = Modifier.fillMaxWidth().height(56.dp),

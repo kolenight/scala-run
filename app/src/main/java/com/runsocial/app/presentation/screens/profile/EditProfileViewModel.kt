@@ -58,11 +58,11 @@ class EditProfileViewModel @Inject constructor(
     fun onDisplayNameChange(newName: String) {
         _uiState.update { it.copy(displayName = newName) }
     }
-    
+
     fun onEmailChange(newEmail: String) {
         _uiState.update { it.copy(email = newEmail) }
     }
-    
+
     fun onSaveClicked() {
         val currentState = _uiState.value
         if (currentState.email != currentState.initialEmail) {
@@ -71,11 +71,11 @@ class EditProfileViewModel @Inject constructor(
             saveProfile()
         }
     }
-    
+
     fun onPasswordDialogDismiss() {
         _uiState.update { it.copy(showPasswordDialog = false) }
     }
-    
+
     fun onPasswordConfirmed(password: String) {
         _uiState.update { it.copy(showPasswordDialog = false) }
         saveProfile(password)
@@ -87,7 +87,7 @@ class EditProfileViewModel @Inject constructor(
             _uiState.update { it.copy(error = UiText.StringResource(R.string.error_name_empty)) }
             return
         }
-        
+
         if (password == null && currentState.email.isBlank()) {
              _uiState.update { it.copy(error = UiText.StringResource(R.string.error_email_empty)) }
              return
@@ -96,10 +96,10 @@ class EditProfileViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, error = null) }
             val user = authRepository.getCurrentUser() ?: return@launch
-            
+
             var success = true
             var errorMessage: String? = null
-            
+
             // 1. Update Display Name if changed
             if (currentState.displayName != currentState.initialName) {
                 val updatedUser = user.copy(displayName = currentState.displayName)
@@ -109,7 +109,7 @@ class EditProfileViewModel @Inject constructor(
                     errorMessage = result.exceptionOrNull()?.message
                 }
             }
-            
+
             // 2. Update Email if changed and password provided
             if (success && currentState.email != currentState.initialEmail && password != null) {
                 val result = authRepository.updateEmail(currentState.email, password)
@@ -118,7 +118,7 @@ class EditProfileViewModel @Inject constructor(
                     errorMessage = result.exceptionOrNull()?.message
                 }
             }
-            
+
             if (success) {
                 _uiState.update { it.copy(isSaving = false, isSaved = true) }
             } else {
