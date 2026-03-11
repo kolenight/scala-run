@@ -25,21 +25,21 @@ data class ActiveRunUiState(
     val isPaused: Boolean = false,
     val isCompleted: Boolean = false,
     val completedRunId: String? = null,
-    
+
     val distanceKm: Double = 0.0,
     val durationMillis: Long = 0,
     val currentSpeedKmh: Double = 0.0,
-    
+
     val currentLatitude: Double? = null,
     val currentLongitude: Double? = null,
-    
+
     val routePoints: List<RoutePoint> = emptyList(),
     val ghostTrack: com.runsocial.app.domain.model.GhostTrack? = null,
     val ghostComparison: com.runsocial.app.domain.model.GhostComparison = com.runsocial.app.domain.model.GhostComparison.NotAvailable,
-    
+
     val nearbyFriend: com.runsocial.app.domain.model.Participant? = null,
     val canInviteNearby: Boolean = false,
-    
+
     val showInviteDialog: Boolean = false,
     val incomingInvite: com.runsocial.app.data.remote.dto.InstantInviteMessage? = null,
     val isJoiningMeeting: Boolean = false,
@@ -56,7 +56,7 @@ data class ActiveRunUiState(
             "%02d:%02d".format(minutes, seconds)
         }
     }
-    
+
     val formattedSpeed: String get() {
         return "%.1f".format(java.util.Locale.US, currentSpeedKmh)
     }
@@ -75,45 +75,46 @@ class ActiveRunViewModel @Inject constructor(
     private val savedStateHandle: androidx.lifecycle.SavedStateHandle,
     private val gson: com.google.gson.Gson
 ) : ViewModel() {
-    
+
     private var currentMeetingId: String? = savedStateHandle.get<String>("meetingId")
     private val ghostId: String? = savedStateHandle.get<String>("ghostId")
-    
+
     private val _uiState = MutableStateFlow(ActiveRunUiState())
     val uiState: StateFlow<ActiveRunUiState> = _uiState.asStateFlow()
-    
+
     // Participants State for Social Run
     private val _participants = MutableStateFlow<List<com.runsocial.app.domain.model.Participant>>(emptyList())
     val participants: StateFlow<List<com.runsocial.app.domain.model.Participant>> = _participants.asStateFlow()
-    
+
     private var socialJob: Job? = null
     private var timerJob: Job? = null
     private var runStartTime: Long = 0
     private var pausedDuration: Long = 0
     private var pauseStartTime: Long = 0
-    
+
     private var currentRunId: String = java.util.UUID.randomUUID().toString()
     private var lastLocation: android.location.Location? = null
+    private var lastMovingLocation: android.location.Location? = null
     private var totalDistanceMeters: Double = 0.0
     private var myFriendIds: Set<String> = emptySet()
     private var currentUserId: String? = null
     private val declinedProximityFriendIds = mutableSetOf<String>()
-    
+
     init {
         viewModelScope.launch {
             ghostId?.let { id ->
                 val ghost = ghostRepository.getGhostTrackById(id)
                 _uiState.update { it.copy(ghostTrack = ghost) }
             }
-            
+
             locationTrackingManager.locationUpdates.collect { location ->
                 onLocationUpdate(location)
             }
         }
-        
+
         viewModelScope.launch {
             currentUserId = authRepository.getCurrentUser()?.id
-            
+
             val friendsResult = friendsRepository.getFriends()
             if (friendsResult.isSuccess) {
                 myFriendIds = friendsResult.getOrDefault(emptyList()).map { it.id }.toSet()
@@ -132,17 +133,21 @@ class ActiveRunViewModel @Inject constructor(
     fun startRun() {
         runStartTime = System.currentTimeMillis()
         pauseStartTime = runStartTime
+        pausedDuration = 0L
         currentRunId = UUID.randomUUID().toString()
-        
+        totalDistanceMeters = 0.0
+        lastLocation = null
+        lastMovingLocation = null
+
         _uiState.update { it.copy(
-            isRunning = true, 
+            isRunning = true,
             isPaused = true,
             isJointRun = currentMeetingId != null && currentMeetingId != "__GLOBAL__"
         ) }
-        
+
         // startTimer() // Don't start timer until explicit play
         startLocationService()
-        
+
         // Connect to Social Meeting or Global Social
         connectSocialSession()
     }
@@ -157,13 +162,13 @@ class ActiveRunViewModel @Inject constructor(
                 val filteredParticipants = if (isGlobal) {
                     participants.filter { (it.userId in myFriendIds || it.userId == currentUserId) && it.isOnline }
                 } else participants.filter { it.isOnline }
-                
+
                 _participants.value = filteredParticipants
                 checkNearbyFriends()
             }
         }
     }
-    
+
     private fun startLocationService() {
         val intent = android.content.Intent(context, com.runsocial.app.service.LocationTrackingService::class.java).apply {
             action = com.runsocial.app.service.LocationTrackingService.ACTION_START
@@ -174,56 +179,57 @@ class ActiveRunViewModel @Inject constructor(
             context.startService(intent)
         }
     }
-    
+
     private fun stopLocationService() {
         val intent = android.content.Intent(context, com.runsocial.app.service.LocationTrackingService::class.java).apply {
             action = com.runsocial.app.service.LocationTrackingService.ACTION_STOP
         }
         context.startService(intent)
     }
-    
+
     fun pauseRun() {
         pauseStartTime = System.currentTimeMillis()
         timerJob?.cancel()
+        lastMovingLocation = null
         _uiState.update { it.copy(isPaused = true) }
     }
-    
+
     fun resumeRun() {
         pausedDuration += System.currentTimeMillis() - pauseStartTime
         _uiState.update { it.copy(isPaused = false) }
         startTimer()
     }
-    
+
     fun stopRun() {
         timerJob?.cancel()
         _uiState.update { it.copy(isRunning = false) }
-        
+
         viewModelScope.launch {
             saveRun()
             stopLocationService()
-            
+
             // Mark meeting as completed if this was a joint run
             currentMeetingId?.let { meetingId ->
                 if (meetingId != "__GLOBAL__") {
                     socialRepository.endMeeting(meetingId)
                 }
             }
-            
+
             socialRepository.disconnectFromMeeting(currentMeetingId ?: "__GLOBAL__")
-            _uiState.update { 
+            _uiState.update {
                 it.copy(
-                    isCompleted = true, 
+                    isCompleted = true,
                     completedRunId = currentRunId
                 )
             }
         }
     }
-    
+
     fun discardRun() {
         timerJob?.cancel()
         _uiState.update { ActiveRunUiState() }
     }
-    
+
     private fun startTimer() {
         timerJob = viewModelScope.launch {
             while (true) {
@@ -231,18 +237,18 @@ class ActiveRunViewModel @Inject constructor(
                 val speedKmh = if (elapsed > 0) {
                     (totalDistanceMeters / 1000.0) / (elapsed / 3600000.0)
                 } else 0.0
-                
-                _uiState.update { 
+
+                _uiState.update {
                     it.copy(
                         durationMillis = elapsed,
                         currentSpeedKmh = speedKmh
-                    ) 
+                    )
                 }
                 delay(1000)
             }
         }
     }
-    
+
     fun onLocationUpdate(location: Location) {
         val isMock = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             location.isMock
@@ -251,24 +257,30 @@ class ActiveRunViewModel @Inject constructor(
             location.isFromMockProvider
         }
 
-        // Skip points with poor accuracy (e.g. > 20 meters), but allow for mocks
-        if (!isMock && location.accuracy > 20) return
-        
+        if (!isMock && location.accuracy > MAX_ACCEPTED_ACCURACY_METERS) return
+
+        if (shouldIgnoreAsGpsDrift(location = location, previousLocation = lastLocation, isMock = isMock)) {
+            return
+        }
+
         val isPaused = _uiState.value.isPaused
 
         if (!isPaused) {
-            lastLocation?.let { last ->
+            lastMovingLocation?.let { last ->
                 val distance = last.distanceTo(location).toDouble()
-                val maxAllowedJump = if (isMock) 1000.0 else 20.0
-                
-                if (distance >= 0.8 && distance < maxAllowedJump) {
+                val maxAllowedJump = if (isMock) 1000.0 else MAX_ALLOWED_JUMP_METERS
+
+                if (distance >= MIN_DISTANCE_DELTA_METERS && distance < maxAllowedJump) {
                     totalDistanceMeters += distance
                 }
             }
         }
-        
+
         lastLocation = location
-        
+        if (!isPaused) {
+            lastMovingLocation = location
+        }
+
         if (isPaused) {
             _uiState.update { state ->
                 state.copy(
@@ -285,12 +297,12 @@ class ActiveRunViewModel @Inject constructor(
                 timestamp = elapsed,
                 distanceFromStart = totalDistanceMeters
             )
-            
+
             _uiState.update { state ->
                 val comparison = state.ghostTrack?.let { ghost ->
                     val ghostPoint = ghost.points.find { it.timestampMillis >= elapsed }
                         ?: ghost.points.lastOrNull()
-                    
+
                     if (ghostPoint != null) {
                         val diff = totalDistanceMeters - ghostPoint.distanceFromStart
                         when {
@@ -310,16 +322,49 @@ class ActiveRunViewModel @Inject constructor(
                 )
             }
         }
-        
+
         checkNearbyFriends()
 
         viewModelScope.launch {
             socialRepository.updateMyLocation(
-                currentMeetingId ?: "__GLOBAL__", 
+                currentMeetingId ?: "__GLOBAL__",
                 com.runsocial.app.domain.model.LatLng(location.latitude, location.longitude),
                 totalDistanceMeters
             )
         }
+    }
+
+    private fun shouldIgnoreAsGpsDrift(
+        location: Location,
+        previousLocation: Location?,
+        isMock: Boolean
+    ): Boolean {
+        if (isMock) return false
+        val previous = previousLocation ?: return false
+
+        val distance = previous.distanceTo(location).toDouble()
+        val uncertaintyRadius = max(previous.accuracy.toDouble(), location.accuracy.toDouble())
+        if (distance <= uncertaintyRadius) {
+            return true
+        }
+
+        val timeDeltaSeconds = (location.time - previous.time) / 1000.0
+        if (timeDeltaSeconds <= 0.0) {
+            return true
+        }
+
+        val derivedSpeed = distance / timeDeltaSeconds
+        val reportedSpeed = if (location.hasSpeed() && location.speed >= 0f) {
+            location.speed.toDouble()
+        } else {
+            derivedSpeed
+        }
+
+        if (reportedSpeed > MAX_REALISTIC_SPEED_MPS) {
+            return true
+        }
+
+        return distance < MIN_DISTANCE_DELTA_METERS && reportedSpeed < MIN_MOVEMENT_SPEED_MPS
     }
 
     private fun checkNearbyFriends() {
@@ -332,7 +377,7 @@ class ActiveRunViewModel @Inject constructor(
 
         val currentLat = _uiState.value.currentLatitude ?: return
         val currentLon = _uiState.value.currentLongitude ?: return
-        
+
         val nearby = _participants.value.find { p ->
             val loc = p.currentLocation
             if (loc != null && !declinedProximityFriendIds.contains(p.userId)) {
@@ -341,19 +386,19 @@ class ActiveRunViewModel @Inject constructor(
                 results[0] <= 100f && p.userId != currentUserId
             } else false
         }
-        
+
         _uiState.update { it.copy(nearbyFriend = nearby, canInviteNearby = nearby != null) }
     }
-    
+
     fun dismissProximityInvite(friendId: String) {
         declinedProximityFriendIds.add(friendId)
         checkNearbyFriends()
     }
-    
+
     fun inviteNearbyFriend() {
         val friend = _uiState.value.nearbyFriend ?: return
         val myName = _participants.value.find { it.userId == currentUserId }?.userName ?: "Runner"
-        
+
         viewModelScope.launch {
             val inviteMessage = com.runsocial.app.data.remote.dto.InstantInviteMessage(
                 type = "INVITE",
@@ -409,7 +454,7 @@ class ActiveRunViewModel @Inject constructor(
                 }
                 "DECLINE" -> {
                     if (msg.targetId == currentUserId) {
-                        // Friend declined our outgoing invite. 
+                        // Friend declined our outgoing invite.
                         // Don't bother them again during this run.
                         declinedProximityFriendIds.add(msg.initiatorId)
                         checkNearbyFriends()
@@ -441,7 +486,7 @@ class ActiveRunViewModel @Inject constructor(
                 status = com.runsocial.app.domain.model.MeetingStatus.ACTIVE,
                 distanceKm = 5.0
             )
-            
+
             val result = socialRepository.createMeeting(meetingRequest)
             if (result.isSuccess) {
                 val created = result.getOrNull()!!
@@ -453,7 +498,7 @@ class ActiveRunViewModel @Inject constructor(
                     meetingId = created.id
                 )
                 socialRepository.sendSocialMessage(currentMeetingId ?: "__GLOBAL__", gson.toJson(createdMsg))
-                
+
                 // Join ourselves
                 joinJointMeeting(created.id)
             }
@@ -464,29 +509,29 @@ class ActiveRunViewModel @Inject constructor(
         viewModelScope.launch {
             // First disconnect from global
             socialRepository.disconnectFromMeeting(currentMeetingId ?: "__GLOBAL__")
-            
+
             // Wait a bit to ensure clean disconnect
             delay(500)
-            
+
             // Register as participant on the backend so this meeting shows in "Мои пробежки"
             socialRepository.joinMeeting(id)
-            
+
             currentMeetingId = id
             _uiState.update { it.copy(
                 isJoiningMeeting = false,
                 incomingInvite = null,
                 isJointRun = true
             ) }
-            
+
             // Reconnect to specific meeting
             connectSocialSession()
         }
     }
-    
+
     private suspend fun saveRun() {
         val user = authRepository.getCurrentUser() ?: return
         val state = _uiState.value
-        
+
         val run = Run(
             id = currentRunId,
             userId = user.id,
@@ -504,12 +549,12 @@ class ActiveRunViewModel @Inject constructor(
             syncStatus = SyncStatus.PENDING,
             meetingId = currentMeetingId
         )
-        
+
         runRepository.saveRun(run)
-        
+
         // Sync to backend so joint run results are available via API
         runRepository.syncRun(run)
-        
+
         // Also save as a ghost track for future use
         val ghost = com.runsocial.app.domain.model.GhostTrack(
             userId = user.id,
@@ -517,8 +562,8 @@ class ActiveRunViewModel @Inject constructor(
             totalDistanceMeters = totalDistanceMeters,
             totalTimeMillis = state.durationMillis,
             avgPaceSecondsPerKm = run.avgPaceSecondsPerKm,
-            points = state.routePoints.map { 
-                com.runsocial.app.domain.model.GhostPoint(it.latitude, it.longitude, it.timestamp, it.distanceFromStart) 
+            points = state.routePoints.map {
+                com.runsocial.app.domain.model.GhostPoint(it.latitude, it.longitude, it.timestamp, it.distanceFromStart)
             }
         )
         ghostRepository.saveGhostTrack(ghost)
@@ -528,8 +573,8 @@ class ActiveRunViewModel @Inject constructor(
             val totalDistance = runRepository.getTotalDistance(user.id)
             val totalRuns = runRepository.getTotalRuns(user.id)
             // Retrieve actual run streak from some repo if we had one, else default 0
-            val streakDays = 0 
-            
+            val streakDays = 0
+
             achievementRepository.checkAndUpdateAchievements(
                 totalDistanceKm = totalDistance / 1000.0,
                 runDistanceKm = totalDistanceMeters / 1000.0,
@@ -541,9 +586,17 @@ class ActiveRunViewModel @Inject constructor(
             e.printStackTrace()
         }
     }
-    
+
     private fun calculateCalories(distanceMeters: Double): Int {
         // Simple estimation: ~60 calories per km for average person
         return (distanceMeters / 1000.0 * 60).toInt()
+    }
+
+    private companion object {
+        const val MAX_ACCEPTED_ACCURACY_METERS = 15f
+        const val MIN_DISTANCE_DELTA_METERS = 1.5
+        const val MIN_MOVEMENT_SPEED_MPS = 0.9
+        const val MAX_REALISTIC_SPEED_MPS = 12.0
+        const val MAX_ALLOWED_JUMP_METERS = 60.0
     }
 }

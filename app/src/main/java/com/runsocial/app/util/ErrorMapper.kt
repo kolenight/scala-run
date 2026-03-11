@@ -64,6 +64,8 @@ object ErrorMapper {
             message.contains("user already exists", ignoreCase = true) -> UiText.StringResource(R.string.error_user_exists)
             message.contains("email already in use", ignoreCase = true) -> UiText.StringResource(R.string.error_email_taken)
             message.contains("email already taken", ignoreCase = true) -> UiText.StringResource(R.string.error_email_taken)
+            message.contains("username already taken", ignoreCase = true) -> UiText.StringResource(R.string.error_username_taken)
+            message.contains("username is required", ignoreCase = true) -> UiText.StringResource(R.string.error_name_empty)
             message.contains("invalid credentials", ignoreCase = true) -> UiText.StringResource(R.string.error_invalid_credentials)
             message.contains("user not found", ignoreCase = true) -> UiText.StringResource(R.string.error_user_not_found)
             message.contains("wrong old password", ignoreCase = true) -> UiText.StringResource(R.string.error_wrong_old_password)

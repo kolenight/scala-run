@@ -258,6 +258,7 @@
     <string name="resume">Продолжить</string>
     <string name="pause">Пауза</string>
     <string name="finish">Завершить</string>
+    <string name="center_on_me">Центрировать на мне</string>
 
     <!-- Run Summary -->
     <string name="run_completed">Тренировка завершена!</string>
@@ -308,6 +309,7 @@
     <string name="error_update_failed">Ошибка обновления</string>
     <string name="error_invalid_expired_code">Неверный или просроченный код</string>
     <string name="error_email_taken">Email уже занят</string>
+    <string name="error_username_taken">Логин уже занят</string>
     <string name="error_user_exists">Пользователь уже существует</string>
     <string name="error_invalid_credentials">Неверные учетные данные</string>
     <string name="error_password_same">Новый пароль не должен совпадать с прежним</string>

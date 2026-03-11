@@ -49,7 +49,10 @@ fun Route.authRoutes(repository: AuthRepository, emailService: com.runsocial.bac
                     val message = e.message ?: "Registration failed"
                     val statusCode = when {
                         message.contains("already exists", ignoreCase = true) -> HttpStatusCode.Conflict
+                        message.contains("already in use", ignoreCase = true) -> HttpStatusCode.Conflict
+                        message.contains("already taken", ignoreCase = true) -> HttpStatusCode.Conflict
                         message.contains("invalid email", ignoreCase = true) -> HttpStatusCode.BadRequest
+                        message.contains("username is required", ignoreCase = true) -> HttpStatusCode.BadRequest
                         else -> HttpStatusCode.InternalServerError
                     }
                     call.respond(statusCode, message)

@@ -1,9 +1,11 @@
 package com.runsocial.app.presentation.screens.profile
 
 import android.content.Context
+import android.content.ActivityNotFoundException
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -69,9 +71,8 @@ fun EditProfileScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var selectedPhotoUri by remember { mutableStateOf<Uri?>(null) }
-    val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri ->
+
+    val onPhotoPicked: (Uri?) -> Unit = { uri ->
         if (uri != null) {
             selectedPhotoUri = uri
             scope.launch {
@@ -87,9 +88,19 @@ fun EditProfileScreen(
         }
     }
 
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+        onResult = onPhotoPicked
+    )
+
+    val fallbackContentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent(),
+        onResult = onPhotoPicked
+    )
+
     val hasChanges = uiState.displayName != uiState.initialName ||
-        uiState.email != uiState.initialEmail ||
-        uiState.hasPendingAvatarUpload
+            uiState.email != uiState.initialEmail ||
+            uiState.hasPendingAvatarUpload
 
     LaunchedEffect(uiState.isSaved) {
         if (uiState.isSaved) {
@@ -168,7 +179,17 @@ fun EditProfileScreen(
 
                     TextButton(
                         onClick = {
-                            photoPickerLauncher.launch("image/*")
+                            try {
+                                photoPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            } catch (_: ActivityNotFoundException) {
+                                try {
+                                    fallbackContentLauncher.launch("image/*")
+                                } catch (_: ActivityNotFoundException) {
+                                    viewModel.onAvatarSelectionFailed()
+                                }
+                            }
                         }
                     ) {
                         Text(stringResource(R.string.change_photo), color = Primary)
