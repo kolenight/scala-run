@@ -1,5 +1,10 @@
 package com.runsocial.app.presentation.screens.profile
 
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,12 +39,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -48,6 +55,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.runsocial.app.R
 import com.runsocial.app.presentation.theme.Primary
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,12 +66,30 @@ fun EditProfileScreen(
     viewModel: EditProfileViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    var showPhotoDialog by remember { mutableStateOf(false) }
-    var photoUrlInput by remember(uiState.avatarUrl) { mutableStateOf(uiState.avatarUrl ?: "") }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var selectedPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            selectedPhotoUri = uri
+            scope.launch {
+                val bytes = withContext(Dispatchers.IO) { readBytesFromUri(context, uri) }
+                if (bytes == null) {
+                    selectedPhotoUri = null
+                    viewModel.onAvatarSelectionFailed()
+                } else {
+                    val fileName = resolveFileName(context, uri)
+                    viewModel.onAvatarSelected(bytes, fileName)
+                }
+            }
+        }
+    }
 
     val hasChanges = uiState.displayName != uiState.initialName ||
-            uiState.email != uiState.initialEmail ||
-            uiState.avatarUrl != uiState.initialAvatarUrl
+        uiState.email != uiState.initialEmail ||
+        uiState.hasPendingAvatarUpload
 
     LaunchedEffect(uiState.isSaved) {
         if (uiState.isSaved) {
@@ -118,7 +146,8 @@ fun EditProfileScreen(
                             .background(Primary.copy(alpha = 0.1f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (uiState.avatarUrl.isNullOrBlank()) {
+                        val avatarModel: Any? = selectedPhotoUri ?: uiState.avatarUrl
+                        if (avatarModel == null) {
                             Icon(
                                 Icons.Default.Person,
                                 contentDescription = null,
@@ -127,7 +156,7 @@ fun EditProfileScreen(
                             )
                         } else {
                             AsyncImage(
-                                model = uiState.avatarUrl,
+                                model = avatarModel,
                                 contentDescription = null,
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -139,8 +168,7 @@ fun EditProfileScreen(
 
                     TextButton(
                         onClick = {
-                            photoUrlInput = uiState.avatarUrl ?: ""
-                            showPhotoDialog = true
+                            photoPickerLauncher.launch("image/*")
                         }
                     ) {
                         Text(stringResource(R.string.change_photo), color = Primary)
@@ -233,43 +261,25 @@ fun EditProfileScreen(
                             }
                         )
                     }
-
-                    if (showPhotoDialog) {
-                        AlertDialog(
-                            onDismissRequest = { showPhotoDialog = false },
-                            title = { Text(stringResource(R.string.change_photo)) },
-                            text = {
-                                OutlinedTextField(
-                                    value = photoUrlInput,
-                                    onValueChange = { photoUrlInput = it },
-                                    label = { Text(stringResource(R.string.avatar_url)) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    singleLine = true
-                                )
-                            },
-                            confirmButton = {
-                                TextButton(
-                                    onClick = {
-                                        viewModel.onAvatarChange(photoUrlInput.trim().ifBlank { null })
-                                        showPhotoDialog = false
-                                    }
-                                ) {
-                                    Text(stringResource(R.string.save))
-                                }
-                            },
-                            dismissButton = {
-                                TextButton(onClick = { showPhotoDialog = false }) {
-                                    Text(stringResource(R.string.cancel))
-                                }
-                            },
-                            textContentColor = MaterialTheme.colorScheme.onSurface,
-                            tonalElevation = 4.dp,
-                            icon = null,
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                    }
                 }
             }
         }
     }
+}
+
+private suspend fun readBytesFromUri(context: Context, uri: Uri): ByteArray? {
+    return context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+}
+
+private fun resolveFileName(context: Context, uri: Uri): String {
+    context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+        val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (index >= 0 && cursor.moveToFirst()) {
+            val name = cursor.getString(index)
+            if (!name.isNullOrBlank()) {
+                return name
+            }
+        }
+    }
+    return "avatar.jpg"
 }

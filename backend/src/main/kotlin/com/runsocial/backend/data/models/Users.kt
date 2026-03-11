@@ -20,6 +20,6 @@ object Users : Table() {
     val avatarUrl = varchar("avatar_url", 512).nullable()
     val passwordHash = varchar("password_hash", 255)
     val createdAt = datetime("created_at").clientDefault { LocalDateTime.now() }
-
+    
     override val primaryKey = PrimaryKey(id)
 }

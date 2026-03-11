@@ -20,6 +20,7 @@ data class EditProfileUiState(
     val email: String = "",
     val initialAvatarUrl: String? = null,
     val avatarUrl: String? = null,
+    val hasPendingAvatarUpload: Boolean = false,
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
     val isSaved: Boolean = false,
@@ -34,6 +35,8 @@ class EditProfileViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(EditProfileUiState())
     val uiState = _uiState.asStateFlow()
+    private var pendingAvatarBytes: ByteArray? = null
+    private var pendingAvatarFileName: String = "avatar.jpg"
 
     init {
         loadCurrentUser()
@@ -74,8 +77,16 @@ class EditProfileViewModel @Inject constructor(
         _uiState.update { it.copy(email = newEmail, error = null) }
     }
 
-    fun onAvatarChange(newAvatarUrl: String?) {
-        _uiState.update { it.copy(avatarUrl = newAvatarUrl, error = null) }
+    fun onAvatarSelected(imageBytes: ByteArray, fileName: String) {
+        pendingAvatarBytes = imageBytes
+        pendingAvatarFileName = fileName.ifBlank { "avatar.jpg" }
+        _uiState.update { it.copy(hasPendingAvatarUpload = true, error = null) }
+    }
+
+    fun onAvatarSelectionFailed() {
+        _uiState.update {
+            it.copy(error = UiText.StringResource(R.string.error_pick_photo_failed))
+        }
     }
 
     fun onSaveClicked() {
@@ -134,11 +145,26 @@ class EditProfileViewModel @Inject constructor(
                 }
             }
 
-            if (success && currentState.avatarUrl != currentState.initialAvatarUrl) {
-                val result = authRepository.updateAvatar(currentState.avatarUrl)
-                if (result.isFailure) {
+            if (success && currentState.hasPendingAvatarUpload) {
+                val bytes = pendingAvatarBytes
+                if (bytes == null) {
                     success = false
-                    errorMessage = result.exceptionOrNull()?.message
+                    errorMessage = "Failed to read selected photo"
+                } else {
+                    val result = authRepository.uploadAvatar(bytes, pendingAvatarFileName)
+                    if (result.isFailure) {
+                        success = false
+                        errorMessage = result.exceptionOrNull()?.message
+                    } else {
+                        val uploadedAvatarUrl = result.getOrNull()
+                        _uiState.update {
+                            it.copy(
+                                avatarUrl = uploadedAvatarUrl ?: it.avatarUrl,
+                                hasPendingAvatarUpload = false
+                            )
+                        }
+                        pendingAvatarBytes = null
+                    }
                 }
             }
 
@@ -151,7 +177,7 @@ class EditProfileViewModel @Inject constructor(
             }
 
             if (success) {
-                _uiState.update { it.copy(isSaving = false, isSaved = true) }
+                _uiState.update { it.copy(isSaving = false, isSaved = true, hasPendingAvatarUpload = false) }
             } else {
                 val error = if (errorMessage != null) {
                     ErrorMapper.mapBackendError(errorMessage)

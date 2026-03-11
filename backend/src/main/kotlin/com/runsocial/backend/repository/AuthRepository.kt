@@ -140,9 +140,9 @@ class AuthRepository(private val userDao: UserDao) {
             val resetToken = PasswordResetTokens.selectAll()
                 .where {
                     (PasswordResetTokens.userId eq UUID.fromString(user.id)) and
-                            (PasswordResetTokens.token eq code) and
-                            (PasswordResetTokens.used eq false) and
-                            (PasswordResetTokens.expiresAt greater LocalDateTime.now())
+                        (PasswordResetTokens.token eq code) and
+                        (PasswordResetTokens.used eq false) and
+                        (PasswordResetTokens.expiresAt greater LocalDateTime.now())
                 }
                 .orderBy(PasswordResetTokens.createdAt, SortOrder.DESC)
                 .limit(1)
@@ -169,9 +169,9 @@ class AuthRepository(private val userDao: UserDao) {
             val resetToken = PasswordResetTokens.selectAll()
                 .where {
                     (PasswordResetTokens.userId eq UUID.fromString(user.id)) and
-                            (PasswordResetTokens.token eq code) and
-                            (PasswordResetTokens.used eq false) and
-                            (PasswordResetTokens.expiresAt greater LocalDateTime.now())
+                        (PasswordResetTokens.token eq code) and
+                        (PasswordResetTokens.used eq false) and
+                        (PasswordResetTokens.expiresAt greater LocalDateTime.now())
                 }
                 .orderBy(PasswordResetTokens.createdAt, SortOrder.DESC)
                 .limit(1)
@@ -185,7 +185,7 @@ class AuthRepository(private val userDao: UserDao) {
 
             PasswordResetTokens.update({
                 (PasswordResetTokens.userId eq UUID.fromString(user.id)) and
-                        (PasswordResetTokens.token eq code)
+                    (PasswordResetTokens.token eq code)
             }) {
                 it[used] = true
             }

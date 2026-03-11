@@ -81,7 +81,7 @@ class SocialViewModel @Inject constructor(
             socialRepository.markMeetingsAsSeen()
         }
     }
-
+    
     fun respondToInvite(inviteId: String, accept: Boolean) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }

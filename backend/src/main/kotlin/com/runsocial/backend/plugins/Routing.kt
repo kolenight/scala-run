@@ -10,11 +10,13 @@ import com.runsocial.backend.routes.runRoutes
 import com.runsocial.backend.routes.friendRoutes
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import io.ktor.server.http.content.staticFiles
 
 import com.runsocial.backend.websocket.RunSessionManager
 import com.runsocial.backend.routes.socketRoutes
 import com.runsocial.backend.routes.meetingRoutes
 import com.runsocial.backend.data.dao.MeetingDao
+import java.io.File
 
 fun Application.configureRouting(
     authRepository: AuthRepository, 
@@ -26,10 +28,14 @@ fun Application.configureRouting(
 ) {
     val meetingDao = MeetingDao()
     val invitationDao = com.runsocial.backend.data.dao.MeetingInvitationDao()
+    val uploadsDir = File("uploads").apply { mkdirs() }
+
     routing {
         get("/") {
             call.respondText("RunSocial Backend API Running")
         }
+
+        staticFiles("/uploads", uploadsDir)
         
         authRoutes(authRepository, emailService)
         runRoutes(runDao)

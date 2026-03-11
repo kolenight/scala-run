@@ -134,7 +134,7 @@ fun FriendProfileScreen(
                                     value = profile.totalRuns.toString(),
                                     label = stringResource(R.string.stat_runs)
                                 )
-
+                                
                                 Divider(
                                     modifier = Modifier
                                         .height(40.dp)
@@ -173,7 +173,7 @@ fun FriendProfileScreen(
                                 textAlign = TextAlign.Start
                             )
                             Spacer(modifier = Modifier.height(16.dp))
-
+                            
                             // Map string types to actual achievements
                             val unlockedAchievements = profile.achievements.mapNotNull { typeString ->
                                 try {
@@ -181,9 +181,9 @@ fun FriendProfileScreen(
                                     AchievementsCatalog.getByType(type)
                                 } catch (e: Exception) { null }
                             }
-
+                            
                             val chunkedAchievements = unlockedAchievements.chunked(3)
-
+                            
                             chunkedAchievements.forEach { rowAchievements ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),

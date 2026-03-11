@@ -5,19 +5,28 @@ import com.runsocial.backend.data.models.ChangePhotoRequest
 import com.runsocial.backend.data.models.LoginRequest
 import com.runsocial.backend.data.models.RegisterRequest
 import com.runsocial.backend.data.models.UpdateEmailRequest
+import com.runsocial.backend.data.models.AvatarUploadResponse
 import com.runsocial.backend.repository.AuthRepository
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.PartData
 import io.ktor.server.application.application
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
 import io.ktor.server.auth.authenticate
 import io.ktor.server.auth.jwt.JWTPrincipal
 import io.ktor.server.auth.principal
+import io.ktor.server.request.host
+import io.ktor.server.request.port
 import io.ktor.server.request.receive
+import io.ktor.server.request.receiveMultipart
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import kotlinx.coroutines.launch
+import io.ktor.utils.io.core.readBytes
+import java.io.File
+import java.util.UUID
 
 fun Route.authRoutes(repository: AuthRepository, emailService: com.runsocial.backend.service.EmailService) {
     route("/api/auth") {
@@ -162,6 +171,119 @@ fun Route.authRoutes(repository: AuthRepository, emailService: com.runsocial.bac
                     call.respond(statusCode, message)
                 }
             }
+
+            post("/upload-photo") {
+                val principal = call.principal<JWTPrincipal>()
+                val userId = principal?.getClaim("userId", String::class)
+                if (userId == null) {
+                    call.respond(HttpStatusCode.Unauthorized)
+                    return@post
+                }
+
+                val multipart = call.receiveMultipart()
+                var uploadedAvatarUrl: String? = null
+                var validationError: String? = null
+
+                while (true) {
+                    val part = multipart.readPart() ?: break
+                    when (part) {
+                        is PartData.FileItem -> {
+                            if (part.name == "photo" && uploadedAvatarUrl == null && validationError == null) {
+                                val extension = extractImageExtension(
+                                    originalFileName = part.originalFileName,
+                                    contentSubtype = part.contentType?.contentSubtype
+                                )
+
+                                if (extension == null) {
+                                    validationError = "Unsupported image format"
+                                } else {
+                                    val bytes = part.provider().readBytes()
+                                    if (bytes.size > MAX_AVATAR_SIZE_BYTES) {
+                                        validationError = "Photo is too large"
+                                    } else {
+                                        val avatarsDir = File("uploads/avatars").apply { mkdirs() }
+                                        val fileName = "avatar_${UUID.randomUUID()}.$extension"
+                                        val targetFile = File(avatarsDir, fileName)
+                                        targetFile.writeBytes(bytes)
+                                        uploadedAvatarUrl = buildPublicFileUrl(call, "uploads/avatars/$fileName")
+                                    }
+                                }
+                            }
+                        }
+
+                        else -> Unit
+                    }
+                    part.dispose()
+                }
+
+                if (validationError != null) {
+                    call.respond(HttpStatusCode.BadRequest, validationError!!)
+                    return@post
+                }
+
+                val avatarUrl = uploadedAvatarUrl
+                if (avatarUrl == null) {
+                    call.respond(HttpStatusCode.BadRequest, "Photo file is required")
+                    return@post
+                }
+
+                repository.changePhoto(userId, avatarUrl)
+                    .onSuccess {
+                        call.respond(AvatarUploadResponse(avatarUrl))
+                    }
+                    .onFailure { e ->
+                        val message = e.message ?: "Failed to update photo"
+                        val statusCode = when {
+                            message.contains("invalid photo", ignoreCase = true) -> HttpStatusCode.BadRequest
+                            message.contains("user not found", ignoreCase = true) -> HttpStatusCode.NotFound
+                            else -> HttpStatusCode.BadRequest
+                        }
+                        call.respond(statusCode, message)
+                    }
+            }
         }
     }
+}
+
+private const val MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024
+private val ALLOWED_AVATAR_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
+
+private fun extractImageExtension(originalFileName: String?, contentSubtype: String?): String? {
+    val extensionFromName = originalFileName
+        ?.substringAfterLast('.', "")
+        ?.lowercase()
+        ?.takeIf { it in ALLOWED_AVATAR_EXTENSIONS }
+
+    if (extensionFromName != null) {
+        return if (extensionFromName == "jpeg") "jpg" else extensionFromName
+    }
+
+    val extensionFromMime = contentSubtype?.lowercase()?.let {
+        when (it) {
+            "jpeg" -> "jpg"
+            "jpg", "png", "webp" -> it
+            else -> null
+        }
+    }
+
+    return extensionFromMime
+}
+
+private fun buildPublicFileUrl(call: ApplicationCall, relativePath: String): String {
+    val forwardedProto = call.request.headers["X-Forwarded-Proto"]?.substringBefore(",")?.trim()
+    val forwardedHost = call.request.headers["X-Forwarded-Host"]?.substringBefore(",")?.trim()
+
+    val scheme = forwardedProto?.takeIf { it.isNotBlank() } ?: "http"
+    val hostWithPort = forwardedHost?.takeIf { it.isNotBlank() }
+        ?: run {
+            val host = call.request.host()
+            val port = call.request.port()
+            val includePort = !(
+                (scheme == "http" && port == 80) ||
+                    (scheme == "https" && port == 443)
+                )
+            if (includePort) "$host:$port" else host
+        }
+
+    return "$scheme://$hostWithPort/$relativePath"
 }
