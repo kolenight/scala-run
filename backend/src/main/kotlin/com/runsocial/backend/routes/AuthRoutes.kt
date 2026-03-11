@@ -75,7 +75,7 @@ fun Route.authRoutes(repository: AuthRepository, emailService: com.runsocial.bac
 
             result.onSuccess { code ->
                 println("🔑 PASSWORD RESET CODE FOR ${request.email}: $code")
-                call.respond(HttpStatusCode.OK, "If the email exists, a reset code has been sent")
+                call.respond(HttpStatusCode.OK, "Reset code sent")
 
                 call.application.launch {
                     emailService.sendPasswordResetEmail(request.email, code)
@@ -83,8 +83,14 @@ fun Route.authRoutes(repository: AuthRepository, emailService: com.runsocial.bac
                             println("❌ Failed to send reset email: ${e.message}")
                         }
                 }
-            }.onFailure {
-                call.respond(HttpStatusCode.OK, "If the email exists, a reset code has been sent")
+            }.onFailure { e ->
+                val message = e.message ?: "Failed to send reset code"
+                val statusCode = when {
+                    message.contains("user not found", ignoreCase = true) -> HttpStatusCode.NotFound
+                    message.contains("invalid email", ignoreCase = true) -> HttpStatusCode.BadRequest
+                    else -> HttpStatusCode.BadRequest
+                }
+                call.respond(statusCode, message)
             }
         }
 
@@ -279,9 +285,9 @@ private fun buildPublicFileUrl(call: ApplicationCall, relativePath: String): Str
             val host = call.request.host()
             val port = call.request.port()
             val includePort = !(
-                (scheme == "http" && port == 80) ||
-                    (scheme == "https" && port == 443)
-                )
+                    (scheme == "http" && port == 80) ||
+                            (scheme == "https" && port == 443)
+                    )
             if (includePort) "$host:$port" else host
         }
 
