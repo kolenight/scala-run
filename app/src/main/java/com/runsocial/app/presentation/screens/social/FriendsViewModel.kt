@@ -103,13 +103,11 @@ class FriendsViewModel @Inject constructor(
         viewModelScope.launch {
             friendsRepository.sendFriendRequest(userId)
                 .onSuccess {
-                    // Update search results to show pending status
-                    _uiState.update { state ->
-                        state.copy(
-                            searchResults = state.searchResults.map { user ->
-                                if (user.id == userId) user.copy(friendshipStatus = "PENDING") else user
-                            }
-                        )
+                    loadFriends()
+                    loadPendingRequests()
+                    val query = _uiState.value.searchQuery
+                    if (query.isNotBlank() && query.length >= 2) {
+                        searchUsers(query)
                     }
                 }
                 .onFailure { e ->
