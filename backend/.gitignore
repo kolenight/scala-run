@@ -4,3 +4,7 @@
 
 # Logs
 backend.log
+
+# Config
+application.conf
+
