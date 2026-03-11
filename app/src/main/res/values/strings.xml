@@ -203,6 +203,7 @@
 
     <!-- Edit Profile -->
     <string name="change_photo">Изменить фото</string>
+    <string name="avatar_url">Ссылка на фото</string>
     <string name="display_name">Отображаемое имя(Логин)</string>
     <string name="save_changes">Сохранить изменения</string>
     <string name="new_meeting_title">Новая встреча</string>
@@ -310,6 +311,8 @@
     <string name="error_user_exists">Пользователь уже существует</string>
     <string name="error_invalid_credentials">Неверные учетные данные</string>
     <string name="error_password_same">Новый пароль не должен совпадать с прежним</string>
+    <string name="error_invalid_photo_url">Некорректная ссылка на фото</string>
+    <string name="error_load_profile">Не удалось загрузить профиль</string>
 
     <string name="success_reset_code_sent">Если email существует, код сброса отправлен</string>
     <string name="success_password_reset">Пароль успешно сброшен</string>

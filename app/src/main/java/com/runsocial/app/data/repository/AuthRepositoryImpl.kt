@@ -10,6 +10,7 @@ import com.runsocial.app.data.local.db.dao.UserDao
 import com.runsocial.app.data.local.entity.UserEntity
 import com.runsocial.app.data.remote.api.AuthApi
 import com.runsocial.app.data.remote.dto.ChangePasswordRequest
+import com.runsocial.app.data.remote.dto.ChangePhotoRequest
 import com.runsocial.app.data.remote.dto.LoginRequest
 import com.runsocial.app.data.remote.dto.RegisterRequest
 import com.runsocial.app.domain.model.User
@@ -50,7 +51,8 @@ class AuthRepositoryImpl @Inject constructor(
                 val user = User(
                     id = authResponse.userId,
                     email = email,
-                    displayName = authResponse.username
+                    displayName = authResponse.username,
+                    avatarUrl = authResponse.avatarUrl
                 )
                 userDao.deleteAll()
                 userDao.insert(UserEntity.fromDomain(user))
@@ -76,13 +78,16 @@ class AuthRepositoryImpl @Inject constructor(
                 val user = User(
                     id = authResponse.userId,
                     email = email,
-                    displayName = authResponse.username
+                    displayName = authResponse.username,
+                    avatarUrl = authResponse.avatarUrl
                 )
                 userDao.deleteAll()
                 userDao.insert(UserEntity.fromDomain(user))
                 Result.success(user)
             } else {
-                Result.failure(Exception("Registration failed: ${response.message()}"))
+                val errorMsg = response.errorBody()?.string()?.takeIf { it.isNotBlank() }
+                    ?: "Registration failed"
+                Result.failure(Exception(errorMsg))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -201,6 +206,26 @@ class AuthRepositoryImpl @Inject constructor(
                 Result.success(Unit)
             } else {
                 val errorMsg = response.errorBody()?.string() ?: "Failed to update email"
+                Result.failure(Exception(errorMsg))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+
+    override suspend fun updateAvatar(avatarUrl: String?): Result<Unit> {
+        return try {
+            val response = authApi.changePhoto(ChangePhotoRequest(avatarUrl))
+            if (response.isSuccessful) {
+                val currentUser = userDao.getCurrentUser()
+                if (currentUser != null) {
+                    userDao.update(currentUser.copy(avatarUrl = avatarUrl))
+                }
+                Result.success(Unit)
+            } else {
+                val errorMsg = response.errorBody()?.string()?.takeIf { it.isNotBlank() }
+                    ?: "Failed to update photo"
                 Result.failure(Exception(errorMsg))
             }
         } catch (e: Exception) {

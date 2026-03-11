@@ -1,16 +1,22 @@
 package com.runsocial.backend.routes
 
 import com.runsocial.backend.data.models.ChangePasswordRequest
+import com.runsocial.backend.data.models.ChangePhotoRequest
 import com.runsocial.backend.data.models.LoginRequest
 import com.runsocial.backend.data.models.RegisterRequest
+import com.runsocial.backend.data.models.UpdateEmailRequest
 import com.runsocial.backend.repository.AuthRepository
-import io.ktor.http.*
-import io.ktor.server.application.*
-import io.ktor.server.auth.*
-import io.ktor.server.auth.jwt.*
-import io.ktor.server.request.*
-import io.ktor.server.response.*
-import io.ktor.server.routing.*
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.application
+import io.ktor.server.application.call
+import io.ktor.server.auth.authenticate
+import io.ktor.server.auth.jwt.JWTPrincipal
+import io.ktor.server.auth.principal
+import io.ktor.server.request.receive
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.post
+import io.ktor.server.routing.route
 import kotlinx.coroutines.launch
 
 fun Route.authRoutes(repository: AuthRepository, emailService: com.runsocial.backend.service.EmailService) {
@@ -19,19 +25,26 @@ fun Route.authRoutes(repository: AuthRepository, emailService: com.runsocial.bac
             println("Registering user...")
             val request = call.receive<RegisterRequest>()
             println("Registering user: ${request.email}")
-            val result = repository.register(request)
 
-            if (result != null) {
-                call.respond(result)
-                call.application.launch {
-                    emailService.sendWelcomeEmail(request.email, request.username)
-                        .onFailure { e ->
-                            println("⚠️  Failed to send welcome email: ${e.message}")
-                        }
+            repository.register(request)
+                .onSuccess { authResponse ->
+                    call.respond(authResponse)
+                    call.application.launch {
+                        emailService.sendWelcomeEmail(request.email, request.username)
+                            .onFailure { e ->
+                                println("⚠️  Failed to send welcome email: ${e.message}")
+                            }
+                    }
                 }
-            } else {
-                call.respond(HttpStatusCode.Conflict, "User already exists, invalid email, or error creating user")
-            }
+                .onFailure { e ->
+                    val message = e.message ?: "Registration failed"
+                    val statusCode = when {
+                        message.contains("already exists", ignoreCase = true) -> HttpStatusCode.Conflict
+                        message.contains("invalid email", ignoreCase = true) -> HttpStatusCode.BadRequest
+                        else -> HttpStatusCode.InternalServerError
+                    }
+                    call.respond(statusCode, message)
+                }
         }
 
         post("/login") {
@@ -42,7 +55,6 @@ fun Route.authRoutes(repository: AuthRepository, emailService: com.runsocial.bac
                 call.respond(authResponse)
             }.onFailure { e ->
                 val message = e.message ?: "Invalid credentials"
-                // Use 401 but with specific message
                 call.respond(HttpStatusCode.Unauthorized, message)
             }
         }
@@ -53,7 +65,6 @@ fun Route.authRoutes(repository: AuthRepository, emailService: com.runsocial.bac
             val result = repository.createPasswordResetToken(request.email)
 
             result.onSuccess { code ->
-                // In production, send email. For now, print to console as requested.
                 println("🔑 PASSWORD RESET CODE FOR ${request.email}: $code")
                 call.respond(HttpStatusCode.OK, "If the email exists, a reset code has been sent")
 
@@ -63,7 +74,7 @@ fun Route.authRoutes(repository: AuthRepository, emailService: com.runsocial.bac
                             println("❌ Failed to send reset email: ${e.message}")
                         }
                 }
-            }.onFailure { e ->
+            }.onFailure {
                 call.respond(HttpStatusCode.OK, "If the email exists, a reset code has been sent")
             }
         }
@@ -110,7 +121,6 @@ fun Route.authRoutes(repository: AuthRepository, emailService: com.runsocial.bac
                 }
             }
 
-
             post("/update-email") {
                 val principal = call.principal<JWTPrincipal>()
                 val userId = principal?.getClaim("userId", String::class)
@@ -119,13 +129,37 @@ fun Route.authRoutes(repository: AuthRepository, emailService: com.runsocial.bac
                     return@post
                 }
 
-                val request = call.receive<com.runsocial.backend.data.models.UpdateEmailRequest>()
+                val request = call.receive<UpdateEmailRequest>()
                 val result = repository.updateEmail(userId, request.newEmail, request.password)
 
                 result.onSuccess {
                     call.respond(HttpStatusCode.OK, "Email updated")
                 }.onFailure { e ->
                     call.respond(HttpStatusCode.BadRequest, e.message ?: "Failed to update email")
+                }
+            }
+
+            post("/change-photo") {
+                val principal = call.principal<JWTPrincipal>()
+                val userId = principal?.getClaim("userId", String::class)
+                if (userId == null) {
+                    call.respond(HttpStatusCode.Unauthorized)
+                    return@post
+                }
+
+                val request = call.receive<ChangePhotoRequest>()
+                val result = repository.changePhoto(userId, request.avatarUrl)
+
+                result.onSuccess {
+                    call.respond(HttpStatusCode.OK, "Photo updated")
+                }.onFailure { e ->
+                    val message = e.message ?: "Failed to update photo"
+                    val statusCode = when {
+                        message.contains("invalid photo", ignoreCase = true) -> HttpStatusCode.BadRequest
+                        message.contains("user not found", ignoreCase = true) -> HttpStatusCode.NotFound
+                        else -> HttpStatusCode.BadRequest
+                    }
+                    call.respond(statusCode, message)
                 }
             }
         }

@@ -50,14 +50,16 @@ class SocialViewModel @Inject constructor(
                 _uiState.update { it.copy(invites = result.getOrDefault(emptyList()), isLoading = false) }
             } else {
                 val errorMsg = result.exceptionOrNull()?.message
-                _uiState.update { it.copy(
-                    isLoading = false, 
-                    error = if (errorMsg != null) {
-                        UiText.StringResource(R.string.error_load_invites_failed, errorMsg)
-                    } else {
-                        UiText.StringResource(R.string.error_unknown)
-                    }
-                ) }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        error = if (errorMsg != null) {
+                            ErrorMapper.mapBackendError(errorMsg)
+                        } else {
+                            UiText.StringResource(R.string.error_unknown)
+                        }
+                    )
+                }
             }
         }
     }
@@ -79,7 +81,7 @@ class SocialViewModel @Inject constructor(
             socialRepository.markMeetingsAsSeen()
         }
     }
-    
+
     fun respondToInvite(inviteId: String, accept: Boolean) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }

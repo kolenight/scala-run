@@ -14,7 +14,7 @@ class UserDao {
             it[Users.username] = username
             it[Users.passwordHash] = passwordHash
         }
-        
+
         insertStatement.resultedValues?.singleOrNull()?.let(::rowToUser)
     }
 
@@ -36,10 +36,11 @@ class UserDao {
         return User(
             id = row[Users.id].toString(),
             email = row[Users.email],
-            username = row[Users.username]
+            username = row[Users.username],
+            avatarUrl = row[Users.avatarUrl]
         )
     }
-    
+
     suspend fun getPasswordHash(email: String): String? = dbQuery {
         Users.select(Users.passwordHash)
             .where { Users.email eq email }
@@ -65,7 +66,7 @@ class UserDao {
         val existing = Users.selectAll()
             .where { (Users.email eq newEmail) and (Users.id neq UUID.fromString(id)) }
             .singleOrNull()
-        
+
         if (existing != null) return@dbQuery false
 
         Users.update({ Users.id eq UUID.fromString(id) }) {
@@ -73,11 +74,18 @@ class UserDao {
         } > 0
     }
 
+
+    suspend fun updateAvatar(id: String, avatarUrl: String?): Boolean = dbQuery {
+        Users.update({ Users.id eq UUID.fromString(id) }) {
+            it[Users.avatarUrl] = avatarUrl
+        } > 0
+    }
+
     suspend fun searchUsers(query: String, limit: Int = 20): List<User> = dbQuery {
         Users.selectAll()
             .where {
                 (Users.username.lowerCase() like "%${query.lowercase()}%") or
-                (Users.email.lowerCase() like "%${query.lowercase()}%")
+                        (Users.email.lowerCase() like "%${query.lowercase()}%")
             }
             .limit(limit)
             .map(::rowToUser)
