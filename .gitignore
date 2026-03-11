@@ -46,4 +46,4 @@ output.json
 
 
 # Config
-application.conf
+*.conf
