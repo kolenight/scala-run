@@ -20,7 +20,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "RunSocial"
+rootProject.name = "ScalaRun"
 include(":app")
 include(":backend")
 

@@ -7,7 +7,7 @@
 -dontwarn com.yandex.**
 
 # Keep Room entities
--keep class com.runsocial.app.data.local.entity.** { *; }
+-keep class com.scalarun.app.data.local.entity.** { *; }
 
 # Keep serialization
 -keepattributes *Annotation*, InnerClasses
@@ -21,5 +21,5 @@
 }
 
 # Keep data classes
--keep class com.runsocial.app.data.remote.dto.** { *; }
--keep class com.runsocial.app.domain.model.** { *; }
+-keep class com.scalarun.app.data.remote.dto.** { *; }
+-keep class com.scalarun.app.domain.model.** { *; }

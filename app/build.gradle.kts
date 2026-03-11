@@ -8,11 +8,11 @@ plugins {
 }
 
 android {
-    namespace = "com.runsocial.app"
+    namespace = "com.scalarun.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.runsocial.app"
+        applicationId = "com.scalarun.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
