@@ -34,14 +34,14 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-
+    
     val userName = uiState.userName
     val avatarUrl = uiState.avatarUrl
     val userLevel = uiState.userLevel
     val totalDistanceKm = uiState.totalDistanceKm
     val totalTimeHours = uiState.totalTimeHours
     val totalRuns = uiState.totalRuns
-
+    
     Scaffold(
         topBar = {
             TopAppBar(
@@ -104,15 +104,15 @@ fun ProfileScreen(
                                 )
                             }
                         }
-
+                        
                         Spacer(modifier = Modifier.height(16.dp))
-
+                        
                         Text(
                             text = userName,
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold
                         )
-
+                        
                         // Level badge
                         Surface(
                             shape = RoundedCornerShape(20.dp),
@@ -140,7 +140,7 @@ fun ProfileScreen(
                     }
                 }
             }
-
+            
             // Stats
             item {
                 Card(
@@ -171,7 +171,7 @@ fun ProfileScreen(
                     }
                 }
             }
-
+            
             // Menu items
             item {
                 Card(
@@ -188,7 +188,7 @@ fun ProfileScreen(
                     }
                 }
             }
-
+            
             // Logout
             item {
                 OutlinedButton(
@@ -207,7 +207,7 @@ fun ProfileScreen(
                     Text(stringResource(R.string.logout_account))
                 }
             }
-
+            
             item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }

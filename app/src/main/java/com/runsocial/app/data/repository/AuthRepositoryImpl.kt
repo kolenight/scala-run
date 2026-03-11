@@ -21,6 +21,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -32,13 +35,13 @@ class AuthRepositoryImpl @Inject constructor(
     private val authApi: AuthApi,
     private val userDao: UserDao
 ) : AuthRepository {
-
+    
     private object PrefsKeys {
         val ACCESS_TOKEN = stringPreferencesKey("access_token")
         val USER_ID = stringPreferencesKey("user_id")
         const val OFFLINE_TOKEN = "offline_token"
     }
-
+    
     override suspend fun login(email: String, password: String): Result<User> {
         return try {
             val response = executeWithRetry {
@@ -47,7 +50,7 @@ class AuthRepositoryImpl @Inject constructor(
             if (response.isSuccessful && response.body() != null) {
                 val authResponse = response.body()!!
                 saveTokens(authResponse.token, authResponse.userId)
-
+                
                 val user = User(
                     id = authResponse.userId,
                     email = email,
@@ -65,7 +68,7 @@ class AuthRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
-
+    
     override suspend fun register(email: String, password: String, displayName: String): Result<User> {
         return try {
             val response = executeWithRetry {
@@ -74,7 +77,7 @@ class AuthRepositoryImpl @Inject constructor(
             if (response.isSuccessful && response.body() != null) {
                 val authResponse = response.body()!!
                 saveTokens(authResponse.token, authResponse.userId)
-
+                
                 val user = User(
                     id = authResponse.userId,
                     email = email,
@@ -93,27 +96,27 @@ class AuthRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
-
+    
     override suspend fun logout() {
         clearLocalAuthState()
     }
-
+    
     override suspend fun getCurrentUser(): User? {
         // For now, return from local DB. Later maybe fetch from API /users/me
         return userDao.getCurrentUser()?.toDomain()
     }
-
+    
     override fun observeCurrentUser(): Flow<User?> {
         return userDao.observeCurrentUser().map { it?.toDomain() }
     }
-
+    
     override suspend fun isLoggedIn(): Boolean {
         val prefs = context.dataStore.data.first()
         val userId = prefs[PrefsKeys.USER_ID]
         val token = prefs[PrefsKeys.ACCESS_TOKEN]
         val isValidSession = !userId.isNullOrBlank() &&
-                !token.isNullOrBlank() &&
-                token != PrefsKeys.OFFLINE_TOKEN
+            !token.isNullOrBlank() &&
+            token != PrefsKeys.OFFLINE_TOKEN
 
         if (!isValidSession && (!userId.isNullOrBlank() || !token.isNullOrBlank())) {
             clearLocalAuthState()
@@ -125,12 +128,12 @@ class AuthRepositoryImpl @Inject constructor(
     override suspend fun getAuthToken(): String? {
         return context.dataStore.data.first()[PrefsKeys.ACCESS_TOKEN]
     }
-
+    
     override suspend fun refreshToken(): Result<Unit> {
         // Not implemented on backend yet
         return Result.success(Unit)
     }
-
+    
     override suspend fun forgotPassword(email: String): Result<Unit> {
         return try {
             val response = authApi.forgotPassword(com.runsocial.app.data.remote.dto.ForgotPasswordRequest(email))
@@ -144,7 +147,7 @@ class AuthRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
-
+    
     override suspend fun verifyResetCode(email: String, code: String): Result<Unit> {
         return try {
             val response = authApi.verifyCode(com.runsocial.app.data.remote.dto.VerifyCodeRequest(email, code))
@@ -158,7 +161,7 @@ class AuthRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
-
+    
     override suspend fun resetPasswordWithCode(email: String, code: String, new: String): Result<Unit> {
         return try {
             val response = authApi.resetPassword(com.runsocial.app.data.remote.dto.ResetPasswordRequest(email, code, new))
@@ -172,7 +175,7 @@ class AuthRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
-
+    
     override suspend fun updateProfile(user: User): Result<User> {
         userDao.update(UserEntity.fromDomain(user))
         return Result.success(user)
@@ -233,6 +236,36 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun uploadAvatar(imageBytes: ByteArray, fileName: String): Result<String> {
+        return try {
+            val extension = fileName.substringAfterLast('.', "").lowercase()
+            val mediaType = when (extension) {
+                "png" -> "image/png"
+                "webp" -> "image/webp"
+                else -> "image/jpeg"
+            }.toMediaTypeOrNull()
+
+            val requestBody = imageBytes.toRequestBody(mediaType)
+            val part = MultipartBody.Part.createFormData("photo", fileName, requestBody)
+            val response = authApi.uploadPhoto(part)
+
+            if (response.isSuccessful && response.body() != null) {
+                val avatarUrl = response.body()!!.avatarUrl
+                val currentUser = userDao.getCurrentUser()
+                if (currentUser != null) {
+                    userDao.update(currentUser.copy(avatarUrl = avatarUrl))
+                }
+                Result.success(avatarUrl)
+            } else {
+                val errorMsg = response.errorBody()?.string()?.takeIf { it.isNotBlank() }
+                    ?: "Failed to update photo"
+                Result.failure(Exception(errorMsg))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+    
     private suspend fun saveTokens(accessToken: String, userId: String) {
         context.dataStore.edit { prefs ->
             prefs[PrefsKeys.ACCESS_TOKEN] = accessToken

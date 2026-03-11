@@ -49,7 +49,14 @@ object NetworkModule {
                 }
             }
             val path = chain.request().url.encodedPath
-            val needsAuth = token != null && (!path.contains("auth") || path.contains("change-password") || path.contains("update-email") || path.contains("logout"))
+            val needsAuth = token != null && (
+                !path.contains("auth") ||
+                    path.contains("change-password") ||
+                    path.contains("update-email") ||
+                    path.contains("change-photo") ||
+                    path.contains("upload-photo") ||
+                    path.contains("logout")
+                )
 
             val request = if (needsAuth) {
                 chain.request().newBuilder()

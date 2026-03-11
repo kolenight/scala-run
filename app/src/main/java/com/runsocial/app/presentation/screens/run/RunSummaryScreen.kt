@@ -1,5 +1,8 @@
 package com.runsocial.app.presentation.screens.run
 
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -62,6 +65,7 @@ fun RunSummaryScreen(
     val duration = uiState.formattedDuration
     val speed = uiState.formattedSpeedKmh
     val calories = run.caloriesBurned
+    val localContext = LocalContext.current
     
     Scaffold(
         topBar = {
@@ -87,7 +91,15 @@ fun RunSummaryScreen(
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     OutlinedButton(
-                        onClick = { /* Share */ },
+                        onClick = {
+                            shareRunSummary(
+                                context = localContext,
+                                distanceKm = distance,
+                                duration = duration,
+                                speedKmh = speed,
+                                calories = calories
+                            )
+                        },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp)
                     ) {
@@ -249,6 +261,38 @@ fun RunSummaryScreen(
             Spacer(modifier = Modifier.height(24.dp))
         }
     }
+}
+
+private fun shareRunSummary(
+    context: Context,
+    distanceKm: Double,
+    duration: String,
+    speedKmh: String,
+    calories: Int
+) {
+    val shareText = buildString {
+        appendLine(context.getString(R.string.run_completed))
+        appendLine()
+        appendLine(
+            "${context.getString(R.string.distance_label)}: " +
+                "${"%.2f".format(java.util.Locale.US, distanceKm)} ${context.getString(R.string.km)}"
+        )
+        appendLine("${context.getString(R.string.time)}: $duration")
+        appendLine("${context.getString(R.string.avg_speed_label)}: $speedKmh ${context.getString(R.string.km_h)}")
+        appendLine("${context.getString(R.string.calories)}: $calories ${context.getString(R.string.kcal)}")
+    }
+
+    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.run_completed))
+        putExtra(Intent.EXTRA_TEXT, shareText)
+    }
+
+    val chooserIntent = Intent.createChooser(shareIntent, context.getString(R.string.share))
+    if (context !is Activity) {
+        chooserIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    context.startActivity(chooserIntent)
 }
 
 @Composable

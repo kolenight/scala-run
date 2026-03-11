@@ -32,7 +32,7 @@ class MeetingDao {
             it[Meetings.distanceKm] = distanceKm
             it[Meetings.status] = "PLANNED"
         }
-
+        
         // Auto-join creator
         Participants.insert {
             it[Participants.meetingId] = meetingId
@@ -59,20 +59,20 @@ class MeetingDao {
 
         Meetings.select {
             (Meetings.startLat greaterEq lat - latRange) and
-                    (Meetings.startLat lessEq lat + latRange) and
-                    (Meetings.startLon greaterEq lon - lonRange) and
-                    (Meetings.startLon lessEq lon + lonRange)
+            (Meetings.startLat lessEq lat + latRange) and
+            (Meetings.startLon greaterEq lon - lonRange) and
+            (Meetings.startLon lessEq lon + lonRange)
         }.orderBy(Meetings.scheduledTime to SortOrder.DESC)
-            .map { row ->
-                val mId = row[Meetings.id]
-                val participants = getParticipants(mId)
-                rowToMeetingDto(row, participants)
-            }
+        .map { row ->
+            val mId = row[Meetings.id]
+            val participants = getParticipants(mId)
+            rowToMeetingDto(row, participants)
+        }
     }
 
     suspend fun joinMeeting(meetingId: UUID, userId: UUID): Boolean = dbQuery {
-        val alreadyJoined = Participants.select {
-            (Participants.meetingId eq meetingId) and (Participants.userId eq userId)
+        val alreadyJoined = Participants.select { 
+            (Participants.meetingId eq meetingId) and (Participants.userId eq userId) 
         }.any()
 
         if (alreadyJoined) return@dbQuery true
@@ -86,8 +86,8 @@ class MeetingDao {
     }
 
     suspend fun leaveMeeting(meetingId: UUID, userId: UUID): Boolean = dbQuery {
-        Participants.deleteWhere {
-            (Participants.meetingId eq meetingId) and (Participants.userId eq userId)
+        Participants.deleteWhere { 
+            (Participants.meetingId eq meetingId) and (Participants.userId eq userId) 
         } > 0
     }
 
