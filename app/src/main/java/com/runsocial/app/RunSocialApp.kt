@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
+import java.io.File
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.yandex.mapkit.MapKitFactory
@@ -18,19 +19,38 @@ class RunSocialApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
-        
+
         // Initialize MapKit
         MapKitFactory.setApiKey(BuildConfig.MAPKIT_API_KEY)
         MapKitFactory.initialize(this)
-        
+
+        ensureNoMediaInAppExternalDirs()
+
         // Create notification channels
         createNotificationChannels()
+    }
+
+    private fun ensureNoMediaInAppExternalDirs() {
+        val dirs = listOfNotNull(
+            externalCacheDir,
+            getExternalFilesDir(null),
+            getExternalFilesDir("images"),
+            getExternalFilesDir("pictures"),
+            getExternalFilesDir("avatars")
+        )
+
+        dirs.forEach { dir ->
+            val noMediaFile = File(dir, ".nomedia")
+            if (!noMediaFile.exists()) {
+                runCatching { noMediaFile.createNewFile() }
+            }
+        }
     }
 
     private fun createNotificationChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val notificationManager = getSystemService(NotificationManager::class.java)
-            
+
             // Tracking channel
             val trackingChannel = NotificationChannel(
                 TRACKING_CHANNEL_ID,
@@ -40,7 +60,7 @@ class RunSocialApp : Application(), Configuration.Provider {
                 description = "Уведомления о текущей пробежке"
                 setShowBadge(false)
             }
-            
+
             // Sync channel
             val syncChannel = NotificationChannel(
                 SYNC_CHANNEL_ID,
@@ -49,7 +69,7 @@ class RunSocialApp : Application(), Configuration.Provider {
             ).apply {
                 description = "Уведомления о синхронизации данных"
             }
-            
+
             notificationManager.createNotificationChannels(
                 listOf(trackingChannel, syncChannel)
             )
