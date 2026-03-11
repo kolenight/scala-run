@@ -115,7 +115,12 @@ class AuthRepository(private val userDao: UserDao) {
     }
 
     suspend fun createPasswordResetToken(email: String): Result<String> {
-        val user = userDao.findUserByEmail(email)
+        val normalizedEmail = email.trim()
+        if (!validateEmail(normalizedEmail)) {
+            return Result.failure(Exception("Invalid email format"))
+        }
+
+        val user = userDao.findUserByEmail(normalizedEmail)
             ?: return Result.failure(Exception("User not found"))
 
         val code = (100000..999999).random().toString()
@@ -140,9 +145,9 @@ class AuthRepository(private val userDao: UserDao) {
             val resetToken = PasswordResetTokens.selectAll()
                 .where {
                     (PasswordResetTokens.userId eq UUID.fromString(user.id)) and
-                        (PasswordResetTokens.token eq code) and
-                        (PasswordResetTokens.used eq false) and
-                        (PasswordResetTokens.expiresAt greater LocalDateTime.now())
+                            (PasswordResetTokens.token eq code) and
+                            (PasswordResetTokens.used eq false) and
+                            (PasswordResetTokens.expiresAt greater LocalDateTime.now())
                 }
                 .orderBy(PasswordResetTokens.createdAt, SortOrder.DESC)
                 .limit(1)
@@ -169,9 +174,9 @@ class AuthRepository(private val userDao: UserDao) {
             val resetToken = PasswordResetTokens.selectAll()
                 .where {
                     (PasswordResetTokens.userId eq UUID.fromString(user.id)) and
-                        (PasswordResetTokens.token eq code) and
-                        (PasswordResetTokens.used eq false) and
-                        (PasswordResetTokens.expiresAt greater LocalDateTime.now())
+                            (PasswordResetTokens.token eq code) and
+                            (PasswordResetTokens.used eq false) and
+                            (PasswordResetTokens.expiresAt greater LocalDateTime.now())
                 }
                 .orderBy(PasswordResetTokens.createdAt, SortOrder.DESC)
                 .limit(1)
@@ -185,7 +190,7 @@ class AuthRepository(private val userDao: UserDao) {
 
             PasswordResetTokens.update({
                 (PasswordResetTokens.userId eq UUID.fromString(user.id)) and
-                    (PasswordResetTokens.token eq code)
+                        (PasswordResetTokens.token eq code)
             }) {
                 it[used] = true
             }
