@@ -10,6 +10,3 @@ output.json
 # Local config
 local.properties
 google-services.json
-
-# Config
-application.conf

@@ -43,7 +43,3 @@ output.json
 
 # Ktor/Backend
 /backend/backend.log
-
-
-# Config
-*.conf
