@@ -20,11 +20,31 @@ class FriendDao {
         val existing = Friendships.selectAll()
             .where {
                 ((Friendships.userId eq userUuid) and (Friendships.friendId eq targetUuid)) or
-                ((Friendships.userId eq targetUuid) and (Friendships.friendId eq userUuid))
+                        ((Friendships.userId eq targetUuid) and (Friendships.friendId eq userUuid))
             }
             .singleOrNull()
 
-        if (existing != null) return@dbQuery false
+        if (existing != null) {
+            val existingStatus = existing[Friendships.status]
+            val existingRequester = existing[Friendships.userId]
+            val existingReceiver = existing[Friendships.friendId]
+
+            if (
+                existingStatus == "PENDING" &&
+                existingRequester == targetUuid &&
+                existingReceiver == userUuid
+            ) {
+                return@dbQuery Friendships.update({
+                    (Friendships.userId eq targetUuid) and
+                            (Friendships.friendId eq userUuid) and
+                            (Friendships.status eq "PENDING")
+                }) {
+                    it[status] = "ACCEPTED"
+                } > 0
+            }
+
+            return@dbQuery false
+        }
 
         Friendships.insert {
             it[Friendships.userId] = userUuid
@@ -43,8 +63,8 @@ class FriendDao {
 
         Friendships.update({
             (Friendships.userId eq requesterUuid) and
-            (Friendships.friendId eq currentUuid) and
-            (Friendships.status eq "PENDING")
+                    (Friendships.friendId eq currentUuid) and
+                    (Friendships.status eq "PENDING")
         }) {
             it[status] = "ACCEPTED"
         } > 0
@@ -59,8 +79,8 @@ class FriendDao {
 
         Friendships.deleteWhere {
             (Friendships.userId eq requesterUuid) and
-            (Friendships.friendId eq currentUuid) and
-            (Friendships.status eq "PENDING")
+                    (Friendships.friendId eq currentUuid) and
+                    (Friendships.status eq "PENDING")
         } > 0
     }
 
@@ -73,7 +93,7 @@ class FriendDao {
 
         Friendships.deleteWhere {
             ((Friendships.userId eq currentUuid) and (Friendships.friendId eq friendUuid)) or
-            ((Friendships.userId eq friendUuid) and (Friendships.friendId eq currentUuid))
+                    ((Friendships.userId eq friendUuid) and (Friendships.friendId eq currentUuid))
         } > 0
     }
 
@@ -147,12 +167,23 @@ class FriendDao {
         val userUuid = UUID.fromString(userId)
         val otherUuid = UUID.fromString(otherUserId)
 
-        Friendships.selectAll()
+        val relation = Friendships.selectAll()
             .where {
                 ((Friendships.userId eq userUuid) and (Friendships.friendId eq otherUuid)) or
-                ((Friendships.userId eq otherUuid) and (Friendships.friendId eq userUuid))
+                        ((Friendships.userId eq otherUuid) and (Friendships.friendId eq userUuid))
             }
             .singleOrNull()
-            ?.get(Friendships.status)
+            ?: return@dbQuery null
+
+        when {
+            relation[Friendships.status] == "ACCEPTED" -> "ACCEPTED"
+            relation[Friendships.status] == "PENDING" &&
+                    relation[Friendships.userId] == userUuid &&
+                    relation[Friendships.friendId] == otherUuid -> "PENDING"
+            relation[Friendships.status] == "PENDING" &&
+                    relation[Friendships.userId] == otherUuid &&
+                    relation[Friendships.friendId] == userUuid -> "INCOMING_PENDING"
+            else -> null
+        }
     }
 }
