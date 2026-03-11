@@ -26,20 +26,44 @@ class AuthRepository(private val userDao: UserDao) {
     }
 
     suspend fun register(request: RegisterRequest): Result<AuthResponse> {
-        if (!validateEmail(request.email)) {
+        val normalizedEmail = request.email.trim().lowercase()
+        val normalizedUsername = request.username.trim()
+
+        if (!validateEmail(normalizedEmail)) {
             return Result.failure(Exception("Invalid email format"))
         }
 
-        val existingUser = userDao.findUserByEmail(request.email)
-        if (existingUser != null) {
-            return Result.failure(Exception("User already exists"))
+        if (normalizedUsername.isBlank()) {
+            return Result.failure(Exception("Username is required"))
         }
 
-        val user = userDao.createUser(
-            email = request.email,
-            username = request.username,
-            passwordHash = hashPassword(request.password)
-        ) ?: return Result.failure(Exception("Failed to create user"))
+        if (userDao.findUserByEmail(normalizedEmail) != null) {
+            return Result.failure(Exception("Email already in use"))
+        }
+
+        if (userDao.findUserByUsername(normalizedUsername) != null) {
+            return Result.failure(Exception("Username already taken"))
+        }
+
+        val user = try {
+            userDao.createUser(
+                email = normalizedEmail,
+                username = normalizedUsername,
+                passwordHash = hashPassword(request.password)
+            ) ?: return Result.failure(Exception("Failed to create user"))
+        } catch (e: Exception) {
+            val message = e.message?.lowercase().orEmpty()
+            val registrationError = when {
+                message.contains("users_email") || (message.contains("email") && message.contains("duplicate")) ->
+                    Exception("Email already in use")
+                message.contains("users_username") || (message.contains("username") && message.contains("duplicate")) ->
+                    Exception("Username already taken")
+                message.contains("duplicate key") || message.contains("unique constraint") ->
+                    Exception("User already exists")
+                else -> Exception("Registration failed")
+            }
+            return Result.failure(registrationError)
+        }
 
         val token = generateToken(user.id)
         return Result.success(
