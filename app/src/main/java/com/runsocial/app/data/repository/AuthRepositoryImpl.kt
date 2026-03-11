@@ -15,12 +15,11 @@ import com.runsocial.app.data.remote.dto.RegisterRequest
 import com.runsocial.app.domain.model.User
 import com.runsocial.app.domain.repository.AuthRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.IOException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import java.time.LocalDateTime
-import java.util.UUID
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -32,24 +31,28 @@ class AuthRepositoryImpl @Inject constructor(
     private val authApi: AuthApi,
     private val userDao: UserDao
 ) : AuthRepository {
-    
+
     private object PrefsKeys {
         val ACCESS_TOKEN = stringPreferencesKey("access_token")
         val USER_ID = stringPreferencesKey("user_id")
+        const val OFFLINE_TOKEN = "offline_token"
     }
-    
+
     override suspend fun login(email: String, password: String): Result<User> {
         return try {
-            val response = authApi.login(LoginRequest(email, password))
+            val response = executeWithRetry {
+                authApi.login(LoginRequest(email, password))
+            }
             if (response.isSuccessful && response.body() != null) {
                 val authResponse = response.body()!!
                 saveTokens(authResponse.token, authResponse.userId)
-                
+
                 val user = User(
                     id = authResponse.userId,
                     email = email,
                     displayName = authResponse.username
                 )
+                userDao.deleteAll()
                 userDao.insert(UserEntity.fromDomain(user))
                 Result.success(user)
             } else {
@@ -57,75 +60,72 @@ class AuthRepositoryImpl @Inject constructor(
                 Result.failure(Exception(errorMsg))
             }
         } catch (e: Exception) {
-            val cachedUser = userDao.getByEmail(email)
-            if (cachedUser != null) {
-                Result.success(cachedUser.toDomain())
-            } else {
-                Result.failure(e)
-            }
+            Result.failure(e)
         }
     }
-    
+
     override suspend fun register(email: String, password: String, displayName: String): Result<User> {
         return try {
-            val response = authApi.register(RegisterRequest(email, displayName, password))
+            val response = executeWithRetry {
+                authApi.register(RegisterRequest(email, displayName, password))
+            }
             if (response.isSuccessful && response.body() != null) {
                 val authResponse = response.body()!!
                 saveTokens(authResponse.token, authResponse.userId)
-                
+
                 val user = User(
                     id = authResponse.userId,
                     email = email,
                     displayName = authResponse.username
                 )
+                userDao.deleteAll()
                 userDao.insert(UserEntity.fromDomain(user))
                 Result.success(user)
             } else {
                 Result.failure(Exception("Registration failed: ${response.message()}"))
             }
         } catch (e: Exception) {
-             // For testing purposes, if backend fails, create a local offline user
-            val user = User(
-                id = UUID.randomUUID().toString(),
-                email = email,
-                displayName = displayName,
-                createdAt = LocalDateTime.now()
-            )
-            userDao.insert(UserEntity.fromDomain(user))
-            saveTokens("offline_token", user.id)
-            Result.success(user)
+            Result.failure(e)
         }
     }
-    
+
     override suspend fun logout() {
-        // Backend logout not implemented yet, just clear local state
-        context.dataStore.edit { it.clear() }
-        userDao.deleteAll()
+        clearLocalAuthState()
     }
-    
+
     override suspend fun getCurrentUser(): User? {
         // For now, return from local DB. Later maybe fetch from API /users/me
         return userDao.getCurrentUser()?.toDomain()
     }
-    
+
     override fun observeCurrentUser(): Flow<User?> {
         return userDao.observeCurrentUser().map { it?.toDomain() }
     }
-    
+
     override suspend fun isLoggedIn(): Boolean {
-        val userId = context.dataStore.data.first()[PrefsKeys.USER_ID]
-        return userId != null
+        val prefs = context.dataStore.data.first()
+        val userId = prefs[PrefsKeys.USER_ID]
+        val token = prefs[PrefsKeys.ACCESS_TOKEN]
+        val isValidSession = !userId.isNullOrBlank() &&
+                !token.isNullOrBlank() &&
+                token != PrefsKeys.OFFLINE_TOKEN
+
+        if (!isValidSession && (!userId.isNullOrBlank() || !token.isNullOrBlank())) {
+            clearLocalAuthState()
+        }
+
+        return isValidSession
     }
 
     override suspend fun getAuthToken(): String? {
         return context.dataStore.data.first()[PrefsKeys.ACCESS_TOKEN]
     }
-    
+
     override suspend fun refreshToken(): Result<Unit> {
         // Not implemented on backend yet
         return Result.success(Unit)
     }
-    
+
     override suspend fun forgotPassword(email: String): Result<Unit> {
         return try {
             val response = authApi.forgotPassword(com.runsocial.app.data.remote.dto.ForgotPasswordRequest(email))
@@ -139,7 +139,7 @@ class AuthRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
-    
+
     override suspend fun verifyResetCode(email: String, code: String): Result<Unit> {
         return try {
             val response = authApi.verifyCode(com.runsocial.app.data.remote.dto.VerifyCodeRequest(email, code))
@@ -153,7 +153,7 @@ class AuthRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
-    
+
     override suspend fun resetPasswordWithCode(email: String, code: String, new: String): Result<Unit> {
         return try {
             val response = authApi.resetPassword(com.runsocial.app.data.remote.dto.ResetPasswordRequest(email, code, new))
@@ -167,7 +167,7 @@ class AuthRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
-    
+
     override suspend fun updateProfile(user: User): Result<User> {
         userDao.update(UserEntity.fromDomain(user))
         return Result.success(user)
@@ -207,11 +207,39 @@ class AuthRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
-    
+
     private suspend fun saveTokens(accessToken: String, userId: String) {
         context.dataStore.edit { prefs ->
             prefs[PrefsKeys.ACCESS_TOKEN] = accessToken
             prefs[PrefsKeys.USER_ID] = userId
+        }
+    }
+
+    private suspend fun clearLocalAuthState() {
+        context.dataStore.edit { it.clear() }
+        userDao.deleteAll()
+    }
+
+    private suspend fun <T> executeWithRetry(
+        maxAttempts: Int = 3,
+        initialDelayMs: Long = 1500,
+        block: suspend () -> T
+    ): T {
+        var attempt = 1
+        var delayMs = initialDelayMs
+
+        while (true) {
+            try {
+                return block()
+            } catch (e: Exception) {
+                val shouldRetry = e is IOException
+                if (!shouldRetry || attempt >= maxAttempts) {
+                    throw e
+                }
+                delay(delayMs)
+                delayMs *= 2
+                attempt++
+            }
         }
     }
 
