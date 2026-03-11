@@ -254,6 +254,7 @@
     <string name="resume">Resume</string>
     <string name="pause">Pause</string>
     <string name="finish">Finish</string>
+    <string name="center_on_me">Center on me</string>
 
     <!-- Run Summary -->
     <string name="run_completed">Workout Completed!</string>

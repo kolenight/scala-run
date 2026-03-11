@@ -258,6 +258,7 @@
     <string name="resume">Продолжить</string>
     <string name="pause">Пауза</string>
     <string name="finish">Завершить</string>
+    <string name="center_on_me">Центрировать на мне</string>
 
     <!-- Run Summary -->
     <string name="run_completed">Тренировка завершена!</string>

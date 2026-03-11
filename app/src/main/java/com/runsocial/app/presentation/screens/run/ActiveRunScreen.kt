@@ -1,5 +1,6 @@
 package com.runsocial.app.presentation.screens.run
 
+import android.location.Location
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -18,12 +19,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.res.stringResource
 import com.runsocial.app.R
 import com.runsocial.app.presentation.theme.*
+import com.yandex.mapkit.Animation
+import com.yandex.mapkit.map.CameraListener
+import com.yandex.mapkit.map.CameraUpdateReason
 import com.yandex.runtime.ui_view.ViewProvider
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -39,13 +44,14 @@ fun ActiveRunScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val participants by viewModel.participants.collectAsState()
-    
+    var followUserLocation by rememberSaveable { mutableStateOf(true) }
+
     LaunchedEffect(uiState.isCompleted) {
         if (uiState.isCompleted && uiState.completedRunId != null) {
             onRunCompleted(uiState.completedRunId!!)
         }
     }
-    
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -54,37 +60,64 @@ fun ActiveRunScreen(
         // Real Yandex MapKit View
         val context = androidx.compose.ui.platform.LocalContext.current
         val mapView = remember { com.yandex.mapkit.mapview.MapView(context) }
-        
+
         DisposableEffect(mapView) {
+            val map = mapView.mapWindow.map
+            val cameraListener = CameraListener { _, _, reason, _ ->
+                if (reason == CameraUpdateReason.GESTURES) {
+                    followUserLocation = false
+                }
+            }
+            map.addCameraListener(cameraListener)
             mapView.onStart()
             onDispose {
+                map.removeCameraListener(cameraListener)
                 mapView.onStop()
             }
         }
-        
+
         androidx.compose.ui.viewinterop.AndroidView(
             factory = { mapView },
             modifier = Modifier.fillMaxSize(),
             update = { view ->
                 val map = view.mapWindow.map
-                
-                // Update camera to current location if available
-                if (uiState.currentLatitude != null && uiState.currentLongitude != null) {
-                    map.move(
-                        com.yandex.mapkit.map.CameraPosition(
-                            com.yandex.mapkit.geometry.Point(uiState.currentLatitude!!, uiState.currentLongitude!!),
-                            16f, 0f, 0f
-                        )
+
+                if (followUserLocation && uiState.currentLatitude != null && uiState.currentLongitude != null) {
+                    val targetLat = uiState.currentLatitude!!
+                    val targetLon = uiState.currentLongitude!!
+                    val distanceToTarget = FloatArray(1)
+                    Location.distanceBetween(
+                        map.cameraPosition.target.latitude,
+                        map.cameraPosition.target.longitude,
+                        targetLat,
+                        targetLon,
+                        distanceToTarget
                     )
+
+                    val currentZoom = map.cameraPosition.zoom.takeIf { it > 0f } ?: FOLLOW_MIN_ZOOM
+                    val followZoom = if (currentZoom < FOLLOW_MIN_ZOOM) FOLLOW_MIN_ZOOM else currentZoom
+
+                    if (distanceToTarget[0] > CAMERA_RECENTER_DISTANCE_METERS || map.cameraPosition.zoom < FOLLOW_MIN_ZOOM) {
+                        map.move(
+                            com.yandex.mapkit.map.CameraPosition(
+                                com.yandex.mapkit.geometry.Point(targetLat, targetLon),
+                                followZoom,
+                                0f,
+                                0f
+                            ),
+                            Animation(Animation.Type.SMOOTH, 0.35f),
+                            null
+                        )
+                    }
                 }
-                
+
                 // Draw route points as polyline
                 map.mapObjects.clear()
-                
+
                 // Draw Ghost Polyline (if exists)
                 uiState.ghostTrack?.let { ghost ->
-                    val ghostPoints = ghost.points.map { 
-                        com.yandex.mapkit.geometry.Point(it.latitude, it.longitude) 
+                    val ghostPoints = ghost.points.map {
+                        com.yandex.mapkit.geometry.Point(it.latitude, it.longitude)
                     }
                     val ghostPolyline = com.yandex.mapkit.geometry.Polyline(ghostPoints)
                     map.mapObjects.addPolyline(ghostPolyline).apply {
@@ -92,10 +125,10 @@ fun ActiveRunScreen(
                         setStrokeWidth(3f)
                     }
                 }
-                
+
                 if (uiState.routePoints.size >= 2) {
-                    val points = uiState.routePoints.map { 
-                        com.yandex.mapkit.geometry.Point(it.latitude, it.longitude) 
+                    val points = uiState.routePoints.map {
+                        com.yandex.mapkit.geometry.Point(it.latitude, it.longitude)
                     }
                     val polyline = com.yandex.mapkit.geometry.Polyline(points)
                     map.mapObjects.addPolyline(polyline).apply {
@@ -108,11 +141,11 @@ fun ActiveRunScreen(
                 participants.forEach { participant ->
                     participant.currentLocation?.let { loc ->
                         val point = com.yandex.mapkit.geometry.Point(loc.latitude, loc.longitude)
-                        
+
                         // Use a standard Android View to avoid WindowRecomposer crash
                         val tagView = createParticipantView(
-                            context, 
-                            participant.userName, 
+                            context,
+                            participant.userName,
                             participant.distanceCovered,
                             uiState.isJointRun
                         )
@@ -122,7 +155,35 @@ fun ActiveRunScreen(
                 }
             }
         )
-        
+
+        if (uiState.currentLatitude != null && uiState.currentLongitude != null) {
+            FloatingActionButton(
+                onClick = {
+                    val map = mapView.mapWindow.map
+                    val targetPoint = com.yandex.mapkit.geometry.Point(
+                        uiState.currentLatitude!!,
+                        uiState.currentLongitude!!
+                    )
+                    map.move(
+                        com.yandex.mapkit.map.CameraPosition(targetPoint, RECENTER_BUTTON_ZOOM, 0f, 0f),
+                        Animation(Animation.Type.SMOOTH, 0.4f),
+                        null
+                    )
+                    followUserLocation = true
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 176.dp),
+                containerColor = if (followUserLocation) Primary else MaterialTheme.colorScheme.surface,
+                contentColor = if (followUserLocation) Color.White else Primary
+            ) {
+                Icon(
+                    imageVector = Icons.Default.MyLocation,
+                    contentDescription = stringResource(R.string.center_on_me)
+                )
+            }
+        }
+
         // Stats overlay at the top
         Column(modifier = Modifier.align(Alignment.TopCenter)) {
             StatsOverlay(
@@ -131,23 +192,23 @@ fun ActiveRunScreen(
                 pace = uiState.formattedSpeed,
                 ghostComparison = uiState.ghostComparison
             )
-            
+
             if (participants.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 ParticipantsList(participants = participants, showDetails = uiState.isJointRun)
             }
         }
-        
+
         // Controls at the bottom
         ControlsPanel(
             isRunning = uiState.isRunning,
             isPaused = uiState.isPaused,
-            onPauseResume = { 
-                if (uiState.isPaused) viewModel.resumeRun() 
-                else viewModel.pauseRun() 
+            onPauseResume = {
+                if (uiState.isPaused) viewModel.resumeRun()
+                else viewModel.pauseRun()
             },
             onStop = { viewModel.stopRun() },
-            onDiscard = { 
+            onDiscard = {
                 viewModel.discardRun()
                 onDiscardRun()
             },
@@ -172,7 +233,7 @@ fun ActiveRunScreen(
                 )
             }
         }
-        
+
         // Invitation Dialog
         if (uiState.showInviteDialog) {
             AlertDialog(
@@ -191,7 +252,7 @@ fun ActiveRunScreen(
                 }
             )
         }
-        
+
         // Joining Overlay
         if (uiState.isJoiningMeeting) {
             Box(
@@ -212,12 +273,16 @@ fun ActiveRunScreen(
             }
         }
     }
-    
+
     // Start tracking when screen opens
     LaunchedEffect(Unit) {
         viewModel.startRun()
     }
 }
+
+private const val CAMERA_RECENTER_DISTANCE_METERS = 4f
+private const val FOLLOW_MIN_ZOOM = 17.5f
+private const val RECENTER_BUTTON_ZOOM = 18.5f
 
 @Composable
 private fun StatsOverlay(
@@ -264,9 +329,9 @@ private fun StatsOverlay(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            
+
             Spacer(modifier = Modifier.height(24.dp))
-            
+
             // Duration and Pace
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -276,7 +341,7 @@ private fun StatsOverlay(
                     value = duration,
                     label = stringResource(R.string.time)
                 )
-                
+
                 // Divider
                 Box(
                     modifier = Modifier
@@ -284,7 +349,7 @@ private fun StatsOverlay(
                         .width(1.dp)
                         .background(MaterialTheme.colorScheme.outlineVariant)
                 )
-                
+
                 StatColumn(
                     value = pace,
                     label = stringResource(R.string.speed_unit_kmh)
@@ -297,11 +362,11 @@ private fun StatsOverlay(
 @Composable
 private fun GhostStatusRow(comparison: com.runsocial.app.domain.model.GhostComparison) {
     val (text, color, icon) = when (comparison) {
-        is com.runsocial.app.domain.model.GhostComparison.Ahead -> 
+        is com.runsocial.app.domain.model.GhostComparison.Ahead ->
             Triple(stringResource(R.string.ahead_by, comparison.distanceMeters), Success, Icons.Default.TrendingUp)
-        is com.runsocial.app.domain.model.GhostComparison.Behind -> 
+        is com.runsocial.app.domain.model.GhostComparison.Behind ->
             Triple(stringResource(R.string.behind_by, comparison.distanceMeters), Warning, Icons.Default.TrendingDown)
-        is com.runsocial.app.domain.model.GhostComparison.OnPace -> 
+        is com.runsocial.app.domain.model.GhostComparison.OnPace ->
             Triple(stringResource(R.string.on_pace_ghost), Primary, Icons.Default.Equalizer) // Changed from Remove to Equalizer
         else -> Triple("", Primary, Icons.Default.TrendingUp)
     }
@@ -383,7 +448,7 @@ private fun ControlsPanel(
                     tint = MaterialTheme.colorScheme.error
                 )
             }
-            
+
             // Pause/Resume button
             IconButton(
                 onClick = onPauseResume,
@@ -399,7 +464,7 @@ private fun ControlsPanel(
                     modifier = Modifier.size(36.dp)
                 )
             }
-            
+
             // Stop button
             IconButton(
                 onClick = onStop,
@@ -463,9 +528,9 @@ private fun NearbyFriendNotification(
             ) {
                 Text(stringResource(R.string.invite_to_run_short), fontSize = 12.sp)
             }
-            
+
             Spacer(modifier = Modifier.width(8.dp))
-            
+
             IconButton(
                 onClick = onDismiss,
                 modifier = Modifier.size(24.dp)
@@ -486,7 +551,7 @@ private fun createParticipantView(
     showDetails: Boolean
 ): android.view.View {
     val density = context.resources.displayMetrics.density
-    
+
     // Root layout
     val root = LinearLayout(context).apply {
         layoutParams = android.view.ViewGroup.LayoutParams(
@@ -518,7 +583,7 @@ private fun createParticipantView(
         setTypeface(null, android.graphics.Typeface.BOLD)
         setPadding((4 * density).toInt(), 0, (4 * density).toInt(), 0)
         gravity = Gravity.CENTER
-        
+
         // Background for text to improve legibility on map
         val textBg = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
@@ -526,7 +591,7 @@ private fun createParticipantView(
             setColor(android.graphics.Color.argb(180, 255, 255, 255)) // White with alpha
         }
         background = textBg
-        
+
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -544,14 +609,14 @@ private fun createParticipantView(
             textSize = 10f
             setPadding((4 * density).toInt(), 0, (4 * density).toInt(), 0)
             gravity = Gravity.CENTER
-            
+
             val distBg = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = 6 * density
                 setColor(android.graphics.Color.argb(180, 255, 255, 255))
             }
             background = distBg
-            
+
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
