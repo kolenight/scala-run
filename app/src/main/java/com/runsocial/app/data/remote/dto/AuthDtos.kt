@@ -1,8 +1,8 @@
 package com.runsocial.app.data.remote.dto
 
 data class RegisterRequest(
-    val email: String, 
-    val username: String, 
+    val email: String,
+    val username: String,
     val password: String
 )
 
@@ -14,7 +14,8 @@ data class LoginRequest(
 data class AuthResponse(
     val token: String,
     val userId: String,
-    val username: String
+    val username: String,
+    val avatarUrl: String? = null
 )
 
 data class ChangePasswordRequest(
@@ -35,4 +36,9 @@ data class ResetPasswordRequest(
     val email: String,
     val code: String,
     val newPassword: String
+)
+
+
+data class ChangePhotoRequest(
+    val avatarUrl: String? = null
 )

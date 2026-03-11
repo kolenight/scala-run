@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.runsocial.app.data.remote.dto.FriendProfileDto
 import com.runsocial.app.domain.repository.FriendsRepository
+import com.runsocial.app.util.ErrorMapper
+import com.runsocial.app.util.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +18,7 @@ import javax.inject.Inject
 data class FriendProfileUiState(
     val isLoading: Boolean = false,
     val profile: FriendProfileDto? = null,
-    val error: String? = null
+    val error: UiText? = null
 )
 
 @HiltViewModel
@@ -38,15 +40,15 @@ class FriendProfileViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             val result = friendsRepository.getFriendProfile(userId)
-            
+
             result.onSuccess { profileDto ->
                 _uiState.update { it.copy(isLoading = false, profile = profileDto) }
             }.onFailure { exception ->
-                _uiState.update { 
+                _uiState.update {
                     it.copy(
-                        isLoading = false, 
-                        error = exception.message ?: "An unknown error occurred"
-                    ) 
+                        isLoading = false,
+                        error = ErrorMapper.mapToUiText(exception)
+                    )
                 }
             }
         }

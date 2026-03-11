@@ -2,10 +2,10 @@ package com.runsocial.app.presentation.screens.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.runsocial.app.R
 import com.runsocial.app.domain.repository.AuthRepository
 import com.runsocial.app.util.ErrorMapper
 import com.runsocial.app.util.UiText
-import com.runsocial.app.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +18,8 @@ data class EditProfileUiState(
     val displayName: String = "",
     val initialEmail: String = "",
     val email: String = "",
+    val initialAvatarUrl: String? = null,
+    val avatarUrl: String? = null,
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
     val isSaved: Boolean = false,
@@ -42,25 +44,38 @@ class EditProfileViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true) }
             val user = authRepository.getCurrentUser()
             if (user != null) {
-                _uiState.update { it.copy(
-                    initialName = user.displayName,
-                    displayName = user.displayName,
-                    initialEmail = user.email,
-                    email = user.email,
-                    isLoading = false
-                ) }
+                _uiState.update {
+                    it.copy(
+                        initialName = user.displayName,
+                        displayName = user.displayName,
+                        initialEmail = user.email,
+                        email = user.email,
+                        initialAvatarUrl = user.avatarUrl,
+                        avatarUrl = user.avatarUrl,
+                        isLoading = false
+                    )
+                }
             } else {
-                _uiState.update { it.copy(isLoading = false, error = UiText.StringResource(R.string.error_user_not_found)) }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        error = UiText.StringResource(R.string.error_user_not_found)
+                    )
+                }
             }
         }
     }
 
     fun onDisplayNameChange(newName: String) {
-        _uiState.update { it.copy(displayName = newName) }
+        _uiState.update { it.copy(displayName = newName, error = null) }
     }
 
     fun onEmailChange(newEmail: String) {
-        _uiState.update { it.copy(email = newEmail) }
+        _uiState.update { it.copy(email = newEmail, error = null) }
+    }
+
+    fun onAvatarChange(newAvatarUrl: String?) {
+        _uiState.update { it.copy(avatarUrl = newAvatarUrl, error = null) }
     }
 
     fun onSaveClicked() {
@@ -83,24 +98,33 @@ class EditProfileViewModel @Inject constructor(
 
     private fun saveProfile(password: String? = null) {
         val currentState = _uiState.value
+
         if (currentState.displayName.isBlank()) {
             _uiState.update { it.copy(error = UiText.StringResource(R.string.error_name_empty)) }
             return
         }
 
-        if (password == null && currentState.email.isBlank()) {
-             _uiState.update { it.copy(error = UiText.StringResource(R.string.error_email_empty)) }
-             return
+        if (currentState.email.isBlank()) {
+            _uiState.update { it.copy(error = UiText.StringResource(R.string.error_email_empty)) }
+            return
         }
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, error = null) }
-            val user = authRepository.getCurrentUser() ?: return@launch
+            val user = authRepository.getCurrentUser()
+            if (user == null) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        error = UiText.StringResource(R.string.error_user_not_found)
+                    )
+                }
+                return@launch
+            }
 
             var success = true
             var errorMessage: String? = null
 
-            // 1. Update Display Name if changed
             if (currentState.displayName != currentState.initialName) {
                 val updatedUser = user.copy(displayName = currentState.displayName)
                 val result = authRepository.updateProfile(updatedUser)
@@ -110,7 +134,14 @@ class EditProfileViewModel @Inject constructor(
                 }
             }
 
-            // 2. Update Email if changed and password provided
+            if (success && currentState.avatarUrl != currentState.initialAvatarUrl) {
+                val result = authRepository.updateAvatar(currentState.avatarUrl)
+                if (result.isFailure) {
+                    success = false
+                    errorMessage = result.exceptionOrNull()?.message
+                }
+            }
+
             if (success && currentState.email != currentState.initialEmail && password != null) {
                 val result = authRepository.updateEmail(currentState.email, password)
                 if (result.isFailure) {
@@ -132,5 +163,3 @@ class EditProfileViewModel @Inject constructor(
         }
     }
 }
-
-

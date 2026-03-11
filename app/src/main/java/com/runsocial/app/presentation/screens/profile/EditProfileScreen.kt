@@ -1,14 +1,33 @@
 package com.runsocial.app.presentation.screens.profile
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -20,12 +39,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.compose.ui.res.stringResource
+import coil.compose.AsyncImage
 import com.runsocial.app.R
-import com.runsocial.app.presentation.theme.*
+import com.runsocial.app.presentation.theme.Primary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,6 +56,12 @@ fun EditProfileScreen(
     viewModel: EditProfileViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    var showPhotoDialog by remember { mutableStateOf(false) }
+    var photoUrlInput by remember(uiState.avatarUrl) { mutableStateOf(uiState.avatarUrl ?: "") }
+
+    val hasChanges = uiState.displayName != uiState.initialName ||
+            uiState.email != uiState.initialEmail ||
+            uiState.avatarUrl != uiState.initialAvatarUrl
 
     LaunchedEffect(uiState.isSaved) {
         if (uiState.isSaved) {
@@ -54,10 +82,13 @@ fun EditProfileScreen(
                     if (!uiState.isLoading) {
                         IconButton(
                             onClick = { viewModel.onSaveClicked() },
-                            enabled = !uiState.isSaving && (uiState.displayName != uiState.initialName || uiState.email != uiState.initialEmail)
+                            enabled = !uiState.isSaving && hasChanges
                         ) {
                             if (uiState.isSaving) {
-                                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(24.dp),
+                                    strokeWidth = 2.dp
+                                )
                             } else {
                                 Icon(Icons.Default.Check, stringResource(R.string.save), tint = Primary)
                             }
@@ -80,7 +111,6 @@ fun EditProfileScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Avatar Placeholder
                     Box(
                         modifier = Modifier
                             .size(100.dp)
@@ -88,15 +118,31 @@ fun EditProfileScreen(
                             .background(Primary.copy(alpha = 0.1f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            Icons.Default.Person,
-                            contentDescription = null,
-                            modifier = Modifier.size(60.dp),
-                            tint = Primary
-                        )
+                        if (uiState.avatarUrl.isNullOrBlank()) {
+                            Icon(
+                                Icons.Default.Person,
+                                contentDescription = null,
+                                modifier = Modifier.size(60.dp),
+                                tint = Primary
+                            )
+                        } else {
+                            AsyncImage(
+                                model = uiState.avatarUrl,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
                     }
 
-                    TextButton(onClick = { /* Image Picker TODO */ }) {
+                    TextButton(
+                        onClick = {
+                            photoUrlInput = uiState.avatarUrl ?: ""
+                            showPhotoDialog = true
+                        }
+                    ) {
                         Text(stringResource(R.string.change_photo), color = Primary)
                     }
 
@@ -129,7 +175,9 @@ fun EditProfileScreen(
                             text = uiState.error!!.asString(),
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 4.dp, start = 16.dp).align(Alignment.Start)
+                            modifier = Modifier
+                                .padding(top = 4.dp, start = 16.dp)
+                                .align(Alignment.Start)
                         )
                     }
 
@@ -137,13 +185,19 @@ fun EditProfileScreen(
 
                     Button(
                         onClick = { viewModel.onSaveClicked() },
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
                         shape = RoundedCornerShape(12.dp),
-                        enabled = !uiState.isSaving && (uiState.displayName != uiState.initialName || uiState.email != uiState.initialEmail),
+                        enabled = !uiState.isSaving && hasChanges,
                         colors = ButtonDefaults.buttonColors(containerColor = Primary)
                     ) {
                         if (uiState.isSaving) {
-                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                            CircularProgressIndicator(
+                                color = Color.White,
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp
+                            )
                         } else {
                             Text(stringResource(R.string.save_changes), fontWeight = FontWeight.Bold)
                         }
@@ -163,7 +217,7 @@ fun EditProfileScreen(
                                         onValueChange = { password = it },
                                         label = { Text(stringResource(R.string.password)) },
                                         singleLine = true,
-                                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation()
+                                        visualTransformation = PasswordVisualTransformation()
                                     )
                                 }
                             },
@@ -177,6 +231,41 @@ fun EditProfileScreen(
                                     Text(stringResource(R.string.cancel))
                                 }
                             }
+                        )
+                    }
+
+                    if (showPhotoDialog) {
+                        AlertDialog(
+                            onDismissRequest = { showPhotoDialog = false },
+                            title = { Text(stringResource(R.string.change_photo)) },
+                            text = {
+                                OutlinedTextField(
+                                    value = photoUrlInput,
+                                    onValueChange = { photoUrlInput = it },
+                                    label = { Text(stringResource(R.string.avatar_url)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true
+                                )
+                            },
+                            confirmButton = {
+                                TextButton(
+                                    onClick = {
+                                        viewModel.onAvatarChange(photoUrlInput.trim().ifBlank { null })
+                                        showPhotoDialog = false
+                                    }
+                                ) {
+                                    Text(stringResource(R.string.save))
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showPhotoDialog = false }) {
+                                    Text(stringResource(R.string.cancel))
+                                }
+                            },
+                            textContentColor = MaterialTheme.colorScheme.onSurface,
+                            tonalElevation = 4.dp,
+                            icon = null,
+                            shape = RoundedCornerShape(16.dp)
                         )
                     }
                 }

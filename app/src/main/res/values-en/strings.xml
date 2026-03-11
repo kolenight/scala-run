@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Scala run</string>
-    
+
     <!-- Auth -->
     <string name="login">Login</string>
     <string name="register">Register</string>
@@ -32,13 +32,13 @@
     <string name="password_fair">Fair</string>
     <string name="password_good">Good</string>
     <string name="password_strong">Strong</string>
-    
+
     <!-- Navigation -->
     <string name="nav_home">Home</string>
     <string name="nav_run">Run</string>
     <string name="nav_social">Social</string>
     <string name="nav_profile">Profile</string>
-    
+
     <!-- Run -->
     <string name="start_run">Start Run</string>
     <string name="pause_run">Pause</string>
@@ -49,49 +49,49 @@
     <string name="pace">Pace</string>
     <string name="km">km</string>
     <string name="min_km">min/km</string>
-    
+
     <!-- Stats -->
     <string name="total_distance">Total Distance</string>
     <string name="total_time">Total Time</string>
     <string name="total_runs">Total Runs</string>
     <string name="this_week">This Week</string>
     <string name="this_month">This Month</string>
-    
+
     <!-- Social -->
     <string name="create_meeting">Create Meeting</string>
     <string name="join_meeting">Join</string>
     <string name="nearby_meetings">Nearby Meetings</string>
     <string name="participants">Participants</string>
-    
+
     <!-- Ghost -->
     <string name="ghost_mode">Ghost Mode</string>
     <string name="race_ghost">Race Against Yourself</string>
     <string name="personal_best">Personal Best</string>
     <string name="ahead">Ahead</string>
     <string name="behind">Behind</string>
-    
+
     <!-- Training Plans -->
     <string name="training_plans">Training Plans</string>
     <string name="set_goal">Set Goal</string>
     <string name="couch_to_5k">Couch to 5K</string>
     <string name="half_marathon">Half Marathon</string>
-    
+
     <!-- Achievements -->
     <string name="achievements">Achievements</string>
     <string name="unlocked">Unlocked</string>
     <string name="locked">Locked</string>
-    
+
     <!-- Permissions -->
     <string name="location_permission_required">Location permission required</string>
     <string name="location_permission_rationale">We need location access to track your run</string>
     <string name="notification_permission_required">Notification permission required</string>
-    
+
     <!-- Notification -->
     <string name="tracking_notification_title">Run is Active</string>
     <string name="tracking_notification_text">%1$s km • %2$s</string>
     <string name="notification_channel_tracking">Run Tracking</string>
     <string name="notification_channel_sync">Synchronization</string>
-    
+
     <!-- Errors -->
     <string name="error_network">Network error. Check your connection</string>
     <string name="error_timeout">Request timed out</string>
@@ -102,7 +102,7 @@
     <string name="error_server">Internal server error</string>
     <string name="error_location">Failed to get location</string>
     <string name="error_unknown">An error occurred</string>
-    
+
     <!-- General -->
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
@@ -116,7 +116,7 @@
     <string name="loading">Loading...</string>
     <string name="offline_mode">Offline Mode</string>
     <string name="sync_pending">Pending sync</string>
-    
+
     <!-- Settings -->
     <string name="appearance">Appearance</string>
     <string name="theme_light">Light</string>
@@ -130,7 +130,7 @@
     <string name="password_changed_success">Password changed successfully!</string>
     <string name="back">Back</string>
     <string name="ok_caps">OK</string>
-    
+
     <!-- Profile -->
     <string name="profile">Profile</string>
     <string name="edit_profile">Edit Profile</string>
@@ -140,7 +140,7 @@
     <string name="hours_label">hours</string>
     <string name="in_motion">in motion</string>
     <string name="completed">completed</string>
-    
+
     <!-- Home -->
     <string name="hello">Hello, %1$s 👋</string>
     <string name="recent_runs">Recent Runs</string>
@@ -162,7 +162,7 @@
     <string name="meeting_detail_time">Time: %1$s</string>
     <string name="meeting_detail_pace">Speed: %1$s km/h</string>
     <string name="run_results_title">Run Results</string>
-    
+
     <!-- Ghost Mode -->
     <string name="ghost_mode_title">Choose your Ghost 👻</string>
     <string name="previous_victories">Your Previous Victories</string>
@@ -189,16 +189,17 @@
     <string name="incoming_invites_title">Incoming Invitations</string>
     <string name="invite_from">Invitation from %1$s</string>
     <string name="invite_run">Run: %1$s</string>
-    
+
     <!-- Meeting Details -->
     <string name="meeting_details">Meeting Details</string>
     <string name="participants_count">Participants (%1$d/%2$d)</string>
     <string name="start_social_run">Start Run</string>
     <string name="leave">Leave</string>
     <string name="join">Join</string>
-    
+
     <!-- Edit Profile -->
     <string name="change_photo">Change Photo</string>
+    <string name="avatar_url">Photo URL</string>
     <string name="display_name">Display Name(Login)</string>
     <string name="save_changes">Save Changes</string>
     <string name="new_meeting_title">New Meeting</string>
@@ -220,7 +221,7 @@
     <string name="no_friends_warning">You don\'t have any friends yet :(</string>
     <string name="confirmation_title">Confirmation</string>
     <string name="change_email_password_prompt">Enter current password to change email:</string>
-    
+
     <!-- History -->
     <string name="history_title">Workout History 📜</string>
     <string name="distance_label">Distance</string>
@@ -292,7 +293,7 @@
     <string name="error_title_empty">Title cannot be empty</string>
     <string name="error_create_meeting_failed">Error creating meeting</string>
     <string name="tracking_notification_content_desc">Tracking your run...</string>
-    
+
     <!-- Backend Error Mapping -->
     <string name="error_invalid_email_format">Invalid email format</string>
     <string name="error_user_not_found">User not found</string>
@@ -304,7 +305,9 @@
     <string name="error_user_exists">User already exists</string>
     <string name="error_invalid_credentials">Invalid credentials</string>
     <string name="error_password_same">New password cannot be the same as the old one</string>
-    
+    <string name="error_invalid_photo_url">Invalid photo URL</string>
+    <string name="error_load_profile">Failed to load profile</string>
+
     <string name="success_reset_code_sent">If the email exists, a reset code has been sent</string>
     <string name="success_password_reset">Password reset successful</string>
     <string name="success_email_updated">Email updated</string>
@@ -345,7 +348,7 @@
     <string name="tier_platinum">Platinum</string>
     <string name="duration_hm_format">%1$dh %2$dm</string>
     <string name="duration_m_format">%1$dm</string>
-    
+
     <!-- Achievements -->
     <string name="achievement_first_km_title">First Kilometer</string>
     <string name="achievement_first_km_desc">Run your first kilometer</string>

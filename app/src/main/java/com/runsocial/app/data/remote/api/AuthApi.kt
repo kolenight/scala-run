@@ -2,6 +2,7 @@ package com.runsocial.app.data.remote.api
 
 import com.runsocial.app.data.remote.dto.AuthResponse
 import com.runsocial.app.data.remote.dto.ChangePasswordRequest
+import com.runsocial.app.data.remote.dto.ChangePhotoRequest
 import com.runsocial.app.data.remote.dto.LoginRequest
 import com.runsocial.app.data.remote.dto.RegisterRequest
 import com.runsocial.app.data.remote.dto.UpdateEmailRequest
@@ -25,6 +26,9 @@ interface AuthApi {
 
     @POST("api/auth/update-email")
     suspend fun updateEmail(@Body request: UpdateEmailRequest): Response<ResponseBody>
+
+    @POST("api/auth/change-photo")
+    suspend fun changePhoto(@Body request: ChangePhotoRequest): Response<ResponseBody>
 
     @POST("api/auth/forgot-password")
     suspend fun forgotPassword(@Body request: ForgotPasswordRequest): Response<ResponseBody>

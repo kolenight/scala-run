@@ -67,13 +67,13 @@ fun FriendProfileScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Failed to load profile",
+                            text = stringResource(R.string.error_load_profile),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.error
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = uiState.error ?: "",
+                            text = uiState.error?.asString() ?: "",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -134,7 +134,7 @@ fun FriendProfileScreen(
                                     value = profile.totalRuns.toString(),
                                     label = stringResource(R.string.stat_runs)
                                 )
-                                
+
                                 Divider(
                                     modifier = Modifier
                                         .height(40.dp)
@@ -173,7 +173,7 @@ fun FriendProfileScreen(
                                 textAlign = TextAlign.Start
                             )
                             Spacer(modifier = Modifier.height(16.dp))
-                            
+
                             // Map string types to actual achievements
                             val unlockedAchievements = profile.achievements.mapNotNull { typeString ->
                                 try {
@@ -181,9 +181,9 @@ fun FriendProfileScreen(
                                     AchievementsCatalog.getByType(type)
                                 } catch (e: Exception) { null }
                             }
-                            
+
                             val chunkedAchievements = unlockedAchievements.chunked(3)
-                            
+
                             chunkedAchievements.forEach { rowAchievements ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),

@@ -17,9 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.runsocial.app.R
+import coil.compose.AsyncImage
 import com.runsocial.app.presentation.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -32,13 +34,14 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    
+
     val userName = uiState.userName
+    val avatarUrl = uiState.avatarUrl
     val userLevel = uiState.userLevel
     val totalDistanceKm = uiState.totalDistanceKm
     val totalTimeHours = uiState.totalTimeHours
     val totalRuns = uiState.totalRuns
-    
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -83,22 +86,33 @@ fun ProfileScreen(
                                 .background(Primary.copy(alpha = 0.1f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                Icons.Default.Person,
-                                contentDescription = null,
-                                modifier = Modifier.size(60.dp),
-                                tint = Primary
-                            )
+                            if (avatarUrl.isNullOrBlank()) {
+                                Icon(
+                                    Icons.Default.Person,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(60.dp),
+                                    tint = Primary
+                                )
+                            } else {
+                                AsyncImage(
+                                    model = avatarUrl,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(CircleShape),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
                         }
-                        
+
                         Spacer(modifier = Modifier.height(16.dp))
-                        
+
                         Text(
                             text = userName,
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold
                         )
-                        
+
                         // Level badge
                         Surface(
                             shape = RoundedCornerShape(20.dp),
@@ -126,7 +140,7 @@ fun ProfileScreen(
                     }
                 }
             }
-            
+
             // Stats
             item {
                 Card(
@@ -157,7 +171,7 @@ fun ProfileScreen(
                     }
                 }
             }
-            
+
             // Menu items
             item {
                 Card(
@@ -174,7 +188,7 @@ fun ProfileScreen(
                     }
                 }
             }
-            
+
             // Logout
             item {
                 OutlinedButton(
@@ -193,7 +207,7 @@ fun ProfileScreen(
                     Text(stringResource(R.string.logout_account))
                 }
             }
-            
+
             item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }

@@ -2,19 +2,21 @@ package com.runsocial.backend.repository
 
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
+import com.runsocial.backend.data.DatabaseFactory.dbQuery
 import com.runsocial.backend.data.dao.UserDao
 import com.runsocial.backend.data.models.AuthResponse
 import com.runsocial.backend.data.models.LoginRequest
-import com.runsocial.backend.data.models.RegisterRequest
 import com.runsocial.backend.data.models.PasswordResetTokens
-import com.runsocial.backend.data.DatabaseFactory.dbQuery
+import com.runsocial.backend.data.models.RegisterRequest
 import org.jetbrains.exposed.sql.*
+import java.net.URI
 import java.time.LocalDateTime
-import java.util.*
+import java.util.Base64
+import java.util.Date
+import java.util.UUID
 
 class AuthRepository(private val userDao: UserDao) {
-    
-    // Simplistic hash for demo (in production use bcrypt)
+
     private fun hashPassword(password: String): String {
         return Base64.getEncoder().encodeToString(password.toByteArray(Charsets.UTF_8))
     }
@@ -23,43 +25,57 @@ class AuthRepository(private val userDao: UserDao) {
         return hashPassword(password) == hash
     }
 
-    suspend fun register(request: RegisterRequest): AuthResponse? {
-        // Validate email format
+    suspend fun register(request: RegisterRequest): Result<AuthResponse> {
         if (!validateEmail(request.email)) {
-            return null
+            return Result.failure(Exception("Invalid email format"))
         }
-        
+
         val existingUser = userDao.findUserByEmail(request.email)
-        if (existingUser != null) return null // User already exists
+        if (existingUser != null) {
+            return Result.failure(Exception("User already exists"))
+        }
 
         val user = userDao.createUser(
             email = request.email,
             username = request.username,
             passwordHash = hashPassword(request.password)
-        ) ?: return null
+        ) ?: return Result.failure(Exception("Failed to create user"))
 
         val token = generateToken(user.id)
-        return AuthResponse(token, user.id, user.username)
+        return Result.success(
+            AuthResponse(
+                token = token,
+                userId = user.id,
+                username = user.username,
+                avatarUrl = user.avatarUrl
+            )
+        )
     }
 
     suspend fun login(request: LoginRequest): Result<AuthResponse> {
-        // Validate email format
         if (!validateEmail(request.email)) {
             return Result.failure(Exception("Invalid email format"))
         }
-        
-        val user = userDao.findUserByEmail(request.email) 
+
+        val user = userDao.findUserByEmail(request.email)
             ?: return Result.failure(Exception("User not found"))
-            
-        val storedHash = userDao.getPasswordHash(request.email) 
+
+        val storedHash = userDao.getPasswordHash(request.email)
             ?: return Result.failure(Exception("Password hash missing"))
-        
+
         if (!checkPassword(request.password, storedHash)) {
-             return Result.failure(Exception("Wrong password"))
+            return Result.failure(Exception("Wrong password"))
         }
 
         val token = generateToken(user.id)
-        return Result.success(AuthResponse(token, user.id, user.username))
+        return Result.success(
+            AuthResponse(
+                token = token,
+                userId = user.id,
+                username = user.username,
+                avatarUrl = user.avatarUrl
+            )
+        )
     }
 
     suspend fun changePassword(userId: String, old: String, new: String): Result<Unit> {
@@ -74,24 +90,37 @@ class AuthRepository(private val userDao: UserDao) {
         return if (updated) Result.success(Unit) else Result.failure(Exception("Update failed"))
     }
 
+    suspend fun changePhoto(userId: String, avatarUrl: String?): Result<Unit> {
+        val normalizedAvatarUrl = avatarUrl?.trim()?.takeIf { it.isNotEmpty() }
+
+        if (normalizedAvatarUrl != null && !validatePhotoUrl(normalizedAvatarUrl)) {
+            return Result.failure(Exception("Invalid photo URL"))
+        }
+
+        val updated = userDao.updateAvatar(userId, normalizedAvatarUrl)
+        return if (updated) {
+            Result.success(Unit)
+        } else {
+            Result.failure(Exception("User not found"))
+        }
+    }
 
     private fun generateToken(userId: String): String {
         return JWT.create()
             .withAudience("runsocial-users")
             .withIssuer("https://runsocial.app/")
             .withClaim("userId", userId)
-            .withExpiresAt(Date(System.currentTimeMillis() + 60000 * 60 * 24)) // 24 hours
+            .withExpiresAt(Date(System.currentTimeMillis() + 60000 * 60 * 24))
             .sign(Algorithm.HMAC256("secret-key-that-should-be-changed-in-production"))
     }
-    
+
     suspend fun createPasswordResetToken(email: String): Result<String> {
-        val user = userDao.findUserByEmail(email) 
+        val user = userDao.findUserByEmail(email)
             ?: return Result.failure(Exception("User not found"))
-        
-        // Generate 6-digit code
+
         val code = (100000..999999).random().toString()
-        val expiresAt = LocalDateTime.now().plusHours(1) // Token valid for 1 hour
-        
+        val expiresAt = LocalDateTime.now().plusHours(1)
+
         dbQuery {
             PasswordResetTokens.insert {
                 it[PasswordResetTokens.userId] = UUID.fromString(user.id)
@@ -99,36 +128,36 @@ class AuthRepository(private val userDao: UserDao) {
                 it[PasswordResetTokens.expiresAt] = expiresAt
             }
         }
-        
+
         return Result.success(code)
     }
-    
+
     suspend fun verifyPasswordResetCode(email: String, code: String): Result<Unit> {
-        val user = userDao.findUserByEmail(email) 
+        val user = userDao.findUserByEmail(email)
             ?: return Result.failure(Exception("User not found"))
 
         return dbQuery {
             val resetToken = PasswordResetTokens.selectAll()
-                 .where { 
+                .where {
                     (PasswordResetTokens.userId eq UUID.fromString(user.id)) and
-                    (PasswordResetTokens.token eq code) and 
-                    (PasswordResetTokens.used eq false) and
-                    (PasswordResetTokens.expiresAt greater LocalDateTime.now())
+                            (PasswordResetTokens.token eq code) and
+                            (PasswordResetTokens.used eq false) and
+                            (PasswordResetTokens.expiresAt greater LocalDateTime.now())
                 }
                 .orderBy(PasswordResetTokens.createdAt, SortOrder.DESC)
                 .limit(1)
                 .singleOrNull()
 
-             if (resetToken != null) {
-                 Result.success(Unit)
-             } else {
-                 Result.failure(Exception("Invalid or expired code"))
-             }
+            if (resetToken != null) {
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Invalid or expired code"))
+            }
         }
     }
 
     suspend fun resetPassword(email: String, code: String, newPassword: String): Result<Unit> {
-        val user = userDao.findUserByEmail(email) 
+        val user = userDao.findUserByEmail(email)
             ?: return Result.failure(Exception("User not found"))
 
         val storedHash = userDao.getPasswordHash(email)
@@ -138,32 +167,33 @@ class AuthRepository(private val userDao: UserDao) {
 
         return dbQuery {
             val resetToken = PasswordResetTokens.selectAll()
-                .where { 
+                .where {
                     (PasswordResetTokens.userId eq UUID.fromString(user.id)) and
-                    (PasswordResetTokens.token eq code) and 
-                    (PasswordResetTokens.used eq false) and
-                    (PasswordResetTokens.expiresAt greater LocalDateTime.now())
+                            (PasswordResetTokens.token eq code) and
+                            (PasswordResetTokens.used eq false) and
+                            (PasswordResetTokens.expiresAt greater LocalDateTime.now())
                 }
                 .orderBy(PasswordResetTokens.createdAt, SortOrder.DESC)
                 .limit(1)
                 .singleOrNull()
                 ?: return@dbQuery Result.failure<Unit>(Exception("Invalid or expired code"))
-            
-            // Update password
+
             val updated = userDao.updatePassword(user.id, hashPassword(newPassword))
             if (!updated) {
                 return@dbQuery Result.failure<Unit>(Exception("Failed to update password"))
             }
-            
-            // Mark all valid tokens for this user as used
-            PasswordResetTokens.update({ (PasswordResetTokens.userId eq UUID.fromString(user.id)) and (PasswordResetTokens.token eq code) }) {
+
+            PasswordResetTokens.update({
+                (PasswordResetTokens.userId eq UUID.fromString(user.id)) and
+                        (PasswordResetTokens.token eq code)
+            }) {
                 it[used] = true
             }
-            
+
             Result.success(Unit)
         }
     }
-    
+
     suspend fun updateEmail(userId: String, newEmail: String, password: String): Result<Unit> {
         if (!validateEmail(newEmail)) {
             return Result.failure(Exception("Invalid email format"))
@@ -178,7 +208,17 @@ class AuthRepository(private val userDao: UserDao) {
         return if (updated) Result.success(Unit) else Result.failure(Exception("Email already taken or update failed"))
     }
 
-    suspend fun validateEmail(email: String): Boolean {
+    private fun validateEmail(email: String): Boolean {
         return email.matches(Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"))
+    }
+
+    private fun validatePhotoUrl(url: String): Boolean {
+        return try {
+            val uri = URI(url)
+            val scheme = uri.scheme?.lowercase()
+            (scheme == "http" || scheme == "https") && !uri.host.isNullOrBlank()
+        } catch (_: Exception) {
+            false
+        }
     }
 }
