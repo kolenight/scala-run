@@ -12,8 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import coil.compose.AsyncImage
 import com.scalarun.app.R
 import com.scalarun.app.domain.model.Participant
 import com.scalarun.app.presentation.theme.Primary
@@ -50,12 +52,23 @@ fun ParticipantChip(participant: Participant, showDetails: Boolean) {
                     .background(Primary.copy(alpha = 0.2f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    Icons.Default.Person,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = Primary
-                )
+                if (participant.avatarUrl.isNullOrBlank()) {
+                    Icon(
+                        Icons.Default.Person,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = Primary
+                    )
+                } else {
+                    AsyncImage(
+                        model = participant.avatarUrl,
+                        contentDescription = participant.userName,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(

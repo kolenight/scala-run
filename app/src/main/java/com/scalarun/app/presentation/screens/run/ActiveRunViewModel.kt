@@ -98,9 +98,12 @@ class ActiveRunViewModel @Inject constructor(
     private var totalDistanceMeters: Double = 0.0
     private var myFriendIds: Set<String> = emptySet()
     private var currentUserId: String? = null
+    private var currentUserAvatarUrl: String? = null
     private val declinedProximityFriendIds = mutableSetOf<String>()
     
     init {
+        restoreRunStateIfNeeded()
+
         viewModelScope.launch {
             ghostId?.let { id ->
                 val ghost = ghostRepository.getGhostTrackById(id)
@@ -113,7 +116,9 @@ class ActiveRunViewModel @Inject constructor(
         }
         
         viewModelScope.launch {
-            currentUserId = authRepository.getCurrentUser()?.id
+            val currentUser = authRepository.getCurrentUser()
+            currentUserId = currentUser?.id
+            currentUserAvatarUrl = currentUser?.avatarUrl
             
             val friendsResult = friendsRepository.getFriends()
             if (friendsResult.isSuccess) {
@@ -131,6 +136,8 @@ class ActiveRunViewModel @Inject constructor(
     }
 
     fun startRun() {
+        if (_uiState.value.isRunning && !_uiState.value.isCompleted) return
+
         runStartTime = System.currentTimeMillis()
         pauseStartTime = runStartTime
         pausedDuration = 0L
@@ -144,6 +151,7 @@ class ActiveRunViewModel @Inject constructor(
             isPaused = true,
             isJointRun = currentMeetingId != null && currentMeetingId != "__GLOBAL__"
         ) }
+        persistRunState()
         
         // startTimer() // Don't start timer until explicit play
         startLocationService()
@@ -162,8 +170,20 @@ class ActiveRunViewModel @Inject constructor(
                 val filteredParticipants = if (isGlobal) {
                     participants.filter { (it.userId in myFriendIds || it.userId == currentUserId) && it.isOnline }
                 } else participants.filter { it.isOnline }
-                
-                _participants.value = filteredParticipants
+
+                val normalizedParticipants = filteredParticipants.map { participant ->
+                    if (
+                        participant.userId == currentUserId &&
+                        participant.avatarUrl.isNullOrBlank() &&
+                        !currentUserAvatarUrl.isNullOrBlank()
+                    ) {
+                        participant.copy(avatarUrl = currentUserAvatarUrl)
+                    } else {
+                        participant
+                    }
+                }
+
+                _participants.value = normalizedParticipants
                 checkNearbyFriends()
             }
         }
@@ -192,11 +212,13 @@ class ActiveRunViewModel @Inject constructor(
         timerJob?.cancel()
         lastMovingLocation = null
         _uiState.update { it.copy(isPaused = true) }
+        persistRunState()
     }
     
     fun resumeRun() {
         pausedDuration += System.currentTimeMillis() - pauseStartTime
         _uiState.update { it.copy(isPaused = false) }
+        persistRunState()
         startTimer()
     }
     
@@ -222,12 +244,14 @@ class ActiveRunViewModel @Inject constructor(
                     completedRunId = currentRunId
                 )
             }
+            clearPersistedRunState()
         }
     }
     
     fun discardRun() {
         timerJob?.cancel()
         _uiState.update { ActiveRunUiState() }
+        clearPersistedRunState()
     }
     
     private fun startTimer() {
@@ -244,6 +268,7 @@ class ActiveRunViewModel @Inject constructor(
                         currentSpeedKmh = speedKmh
                     ) 
                 }
+                persistRunState()
                 delay(1000)
             }
         }
@@ -322,6 +347,7 @@ class ActiveRunViewModel @Inject constructor(
                 )
             }
         }
+        persistRunState()
         
         checkNearbyFriends()
 
@@ -592,11 +618,103 @@ class ActiveRunViewModel @Inject constructor(
         return (distanceMeters / 1000.0 * 60).toInt()
     }
 
+    private fun restoreRunStateIfNeeded() {
+        val wasRunning = savedStateHandle.get<Boolean>(STATE_KEY_RUNNING) == true
+        if (!wasRunning) return
+
+        runStartTime = savedStateHandle.get<Long>(STATE_KEY_RUN_START_TIME) ?: 0L
+        pausedDuration = savedStateHandle.get<Long>(STATE_KEY_PAUSED_DURATION) ?: 0L
+        pauseStartTime = savedStateHandle.get<Long>(STATE_KEY_PAUSE_START_TIME) ?: runStartTime
+        currentRunId = savedStateHandle.get<String>(STATE_KEY_RUN_ID) ?: currentRunId
+        totalDistanceMeters = savedStateHandle.get<Double>(STATE_KEY_TOTAL_DISTANCE_METERS) ?: 0.0
+
+        val wasPaused = savedStateHandle.get<Boolean>(STATE_KEY_PAUSED) ?: true
+        val restoredDuration = savedStateHandle.get<Long>(STATE_KEY_DURATION_MILLIS) ?: 0L
+        val restoredSpeed = savedStateHandle.get<Double>(STATE_KEY_SPEED_KMH) ?: 0.0
+        val restoredLat = savedStateHandle.get<Double>(STATE_KEY_CURRENT_LATITUDE)
+        val restoredLon = savedStateHandle.get<Double>(STATE_KEY_CURRENT_LONGITUDE)
+        val wasJointRun = savedStateHandle.get<Boolean>(STATE_KEY_IS_JOINT_RUN)
+            ?: (currentMeetingId != null && currentMeetingId != "__GLOBAL__")
+
+        _uiState.update {
+            it.copy(
+                isRunning = true,
+                isPaused = wasPaused,
+                distanceKm = totalDistanceMeters / 1000.0,
+                durationMillis = restoredDuration,
+                currentSpeedKmh = restoredSpeed,
+                currentLatitude = restoredLat,
+                currentLongitude = restoredLon,
+                isJointRun = wasJointRun
+            )
+        }
+
+        connectSocialSession()
+        if (!wasPaused) {
+            startTimer()
+        }
+    }
+
+    private fun persistRunState() {
+        val state = _uiState.value
+        if (!state.isRunning || state.isCompleted) return
+
+        savedStateHandle[STATE_KEY_RUNNING] = true
+        savedStateHandle[STATE_KEY_PAUSED] = state.isPaused
+        savedStateHandle[STATE_KEY_IS_JOINT_RUN] = state.isJointRun
+        savedStateHandle[STATE_KEY_RUN_START_TIME] = runStartTime
+        savedStateHandle[STATE_KEY_PAUSED_DURATION] = pausedDuration
+        savedStateHandle[STATE_KEY_PAUSE_START_TIME] = pauseStartTime
+        savedStateHandle[STATE_KEY_RUN_ID] = currentRunId
+        savedStateHandle[STATE_KEY_TOTAL_DISTANCE_METERS] = totalDistanceMeters
+        savedStateHandle[STATE_KEY_DURATION_MILLIS] = state.durationMillis
+        savedStateHandle[STATE_KEY_SPEED_KMH] = state.currentSpeedKmh
+
+        if (state.currentLatitude != null) {
+            savedStateHandle[STATE_KEY_CURRENT_LATITUDE] = state.currentLatitude
+        }
+        if (state.currentLongitude != null) {
+            savedStateHandle[STATE_KEY_CURRENT_LONGITUDE] = state.currentLongitude
+        }
+    }
+
+    private fun clearPersistedRunState() {
+        savedStateHandle[STATE_KEY_RUNNING] = false
+        savedStateHandle.remove<Long>(STATE_KEY_RUN_START_TIME)
+        savedStateHandle.remove<Long>(STATE_KEY_PAUSED_DURATION)
+        savedStateHandle.remove<Long>(STATE_KEY_PAUSE_START_TIME)
+        savedStateHandle.remove<String>(STATE_KEY_RUN_ID)
+        savedStateHandle.remove<Double>(STATE_KEY_TOTAL_DISTANCE_METERS)
+        savedStateHandle.remove<Long>(STATE_KEY_DURATION_MILLIS)
+        savedStateHandle.remove<Double>(STATE_KEY_SPEED_KMH)
+        savedStateHandle.remove<Double>(STATE_KEY_CURRENT_LATITUDE)
+        savedStateHandle.remove<Double>(STATE_KEY_CURRENT_LONGITUDE)
+        savedStateHandle.remove<Boolean>(STATE_KEY_IS_JOINT_RUN)
+        savedStateHandle.remove<Boolean>(STATE_KEY_PAUSED)
+    }
+
+    override fun onCleared() {
+        persistRunState()
+        super.onCleared()
+    }
+
     private companion object {
         const val MAX_ACCEPTED_ACCURACY_METERS = 15f
         const val MIN_DISTANCE_DELTA_METERS = 1.5
         const val MIN_MOVEMENT_SPEED_MPS = 0.9
         const val MAX_REALISTIC_SPEED_MPS = 12.0
         const val MAX_ALLOWED_JUMP_METERS = 60.0
+        const val STATE_KEY_RUNNING = "active_run_state_running"
+        const val STATE_KEY_PAUSED = "active_run_state_paused"
+        const val STATE_KEY_IS_JOINT_RUN = "active_run_state_joint"
+        const val STATE_KEY_RUN_START_TIME = "active_run_state_start_time"
+        const val STATE_KEY_PAUSED_DURATION = "active_run_state_paused_duration"
+        const val STATE_KEY_PAUSE_START_TIME = "active_run_state_pause_start_time"
+        const val STATE_KEY_RUN_ID = "active_run_state_run_id"
+        const val STATE_KEY_TOTAL_DISTANCE_METERS = "active_run_state_total_distance"
+        const val STATE_KEY_DURATION_MILLIS = "active_run_state_duration"
+        const val STATE_KEY_SPEED_KMH = "active_run_state_speed"
+        const val STATE_KEY_CURRENT_LATITUDE = "active_run_state_latitude"
+        const val STATE_KEY_CURRENT_LONGITUDE = "active_run_state_longitude"
     }
 }

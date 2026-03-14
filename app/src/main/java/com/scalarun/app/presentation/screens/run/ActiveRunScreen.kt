@@ -35,6 +35,7 @@ import android.widget.TextView
 import android.widget.ImageView
 import android.view.Gravity
 import android.graphics.drawable.GradientDrawable
+import coil.load
 
 @Composable
 fun ActiveRunScreen(
@@ -146,6 +147,7 @@ fun ActiveRunScreen(
                         val tagView = createParticipantView(
                             context, 
                             participant.userName, 
+                            participant.avatarUrl,
                             participant.distanceCovered,
                             uiState.isJointRun
                         )
@@ -173,7 +175,7 @@ fun ActiveRunScreen(
                 },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 176.dp),
+                    .padding(end = 16.dp, bottom = RECENTER_BUTTON_BOTTOM_PADDING.dp),
                 containerColor = if (followUserLocation) Primary else MaterialTheme.colorScheme.surface,
                 contentColor = if (followUserLocation) Color.White else Primary
             ) {
@@ -283,6 +285,7 @@ fun ActiveRunScreen(
 private const val CAMERA_RECENTER_DISTANCE_METERS = 4f
 private const val FOLLOW_MIN_ZOOM = 17.5f
 private const val RECENTER_BUTTON_ZOOM = 18.5f
+private const val RECENTER_BUTTON_BOTTOM_PADDING = 232
 
 @Composable
 private fun StatsOverlay(
@@ -547,6 +550,7 @@ private fun ActiveRunScreen_Stub() {} // Keep it here for structure
 private fun createParticipantView(
     context: android.content.Context,
     name: String,
+    avatarUrl: String?,
     distance: Double,
     showDetails: Boolean
 ): android.view.View {
@@ -564,14 +568,29 @@ private fun createParticipantView(
 
     // The Circle Marker
     val circle = android.widget.ImageView(context).apply {
-        val size = (16 * density).toInt()
+        val size = (24 * density).toInt()
         layoutParams = LinearLayout.LayoutParams(size, size)
+        scaleType = ImageView.ScaleType.CENTER_CROP
+
         val drawable = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(android.graphics.Color.parseColor("#4CAF50")) // Green for friends
+            setColor(android.graphics.Color.parseColor("#4CAF50"))
             setStroke((2 * density).toInt(), android.graphics.Color.WHITE)
         }
         background = drawable
+        clipToOutline = true
+
+        if (avatarUrl.isNullOrBlank()) {
+            setImageResource(android.R.drawable.ic_menu_myplaces)
+            setColorFilter(android.graphics.Color.WHITE)
+        } else {
+            clearColorFilter()
+            load(avatarUrl) {
+                crossfade(true)
+                error(android.R.drawable.ic_menu_myplaces)
+                fallback(android.R.drawable.ic_menu_myplaces)
+            }
+        }
     }
     root.addView(circle)
 

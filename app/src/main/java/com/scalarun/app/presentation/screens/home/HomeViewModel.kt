@@ -19,6 +19,7 @@ import javax.inject.Inject
 
 data class HomeUiState(
     val userName: String = "",
+    val avatarUrl: String? = null,
     val motivationText: UiText = UiText.StringResource(R.string.motivation_run_today),
     val weeklyDistanceKm: Double = 0.0,
     val monthlyDistanceKm: Double = 0.0,
@@ -43,6 +44,7 @@ class HomeViewModel @Inject constructor(
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
     
     init {
+        observeUserData()
         loadUserData()
         
         // Restore run history from server on app launch
@@ -83,6 +85,29 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
+
+    private fun observeUserData() {
+        viewModelScope.launch {
+            authRepository.observeCurrentUser().collect { user ->
+                if (user != null) {
+                    _uiState.update { state ->
+                        state.copy(
+                            userName = user.displayName,
+                            avatarUrl = user.avatarUrl,
+                            motivationText = getMotivationText(user.totalDistanceKm)
+                        )
+                    }
+                } else {
+                    _uiState.update { state ->
+                        state.copy(
+                            userName = "",
+                            avatarUrl = null
+                        )
+                    }
+                }
+            }
+        }
+    }
     
     private fun loadUserData() {
         viewModelScope.launch {
@@ -91,6 +116,7 @@ class HomeViewModel @Inject constructor(
                 _uiState.update { state ->
                     state.copy(
                         userName = it.displayName,
+                        avatarUrl = it.avatarUrl,
                         motivationText = getMotivationText(it.totalDistanceKm)
                     )
                 }
