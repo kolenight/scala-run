@@ -96,6 +96,7 @@ class ActiveRunViewModel @Inject constructor(
     private var lastLocation: android.location.Location? = null
     private var lastMovingLocation: android.location.Location? = null
     private var totalDistanceMeters: Double = 0.0
+    private var latestSocketParticipants: List<com.scalarun.app.domain.model.Participant> = emptyList()
     private var myFriendIds: Set<String> = emptySet()
     private var currentUserId: String? = null
     private var currentUserAvatarUrl: String? = null
@@ -116,13 +117,18 @@ class ActiveRunViewModel @Inject constructor(
         }
         
         viewModelScope.launch {
-            val currentUser = authRepository.getCurrentUser()
-            currentUserId = currentUser?.id
-            currentUserAvatarUrl = currentUser?.avatarUrl
-            
+            authRepository.observeCurrentUser().collect { user ->
+                currentUserId = user?.id
+                currentUserAvatarUrl = user?.avatarUrl
+                publishFilteredParticipants()
+            }
+        }
+
+        viewModelScope.launch {
             val friendsResult = friendsRepository.getFriends()
             if (friendsResult.isSuccess) {
                 myFriendIds = friendsResult.getOrDefault(emptyList()).map { it.id }.toSet()
+                publishFilteredParticipants()
             }
         }
 
@@ -153,11 +159,11 @@ class ActiveRunViewModel @Inject constructor(
         ) }
         persistRunState()
         
-        // startTimer() // Don't start timer until explicit play
-        startLocationService()
-        
         // Connect to Social Meeting or Global Social
         connectSocialSession()
+
+        // startTimer() // Don't start timer until explicit play
+        startLocationService()
     }
 
     private fun connectSocialSession() {
@@ -165,28 +171,40 @@ class ActiveRunViewModel @Inject constructor(
         val targetMeetingId = currentMeetingId ?: "__GLOBAL__"
         socialJob = viewModelScope.launch {
             socialRepository.connectToMeeting(targetMeetingId).collect { participants ->
-                // Filter: show only friends if it's a global run
-                val isGlobal = targetMeetingId == "__GLOBAL__"
-                val filteredParticipants = if (isGlobal) {
-                    participants.filter { (it.userId in myFriendIds || it.userId == currentUserId) && it.isOnline }
-                } else participants.filter { it.isOnline }
-
-                val normalizedParticipants = filteredParticipants.map { participant ->
-                    if (
-                        participant.userId == currentUserId &&
-                        participant.avatarUrl.isNullOrBlank() &&
-                        !currentUserAvatarUrl.isNullOrBlank()
-                    ) {
-                        participant.copy(avatarUrl = currentUserAvatarUrl)
-                    } else {
-                        participant
-                    }
-                }
-
-                _participants.value = normalizedParticipants
-                checkNearbyFriends()
+                latestSocketParticipants = participants
+                publishFilteredParticipants(targetMeetingId)
             }
         }
+    }
+
+    private fun publishFilteredParticipants(targetMeetingId: String = currentMeetingId ?: "__GLOBAL__") {
+        val isGlobal = targetMeetingId == "__GLOBAL__"
+        val allowAllUntilIdentityReady = isGlobal && currentUserId == null
+
+        val filteredParticipants = if (isGlobal) {
+            latestSocketParticipants.filter { participant ->
+                participant.isOnline && (
+                    allowAllUntilIdentityReady ||
+                        participant.userId in myFriendIds ||
+                        participant.userId == currentUserId
+                    )
+            }
+        } else {
+            latestSocketParticipants.filter { it.isOnline }
+        }
+
+        _participants.value = filteredParticipants.map { participant ->
+            if (
+                participant.userId == currentUserId &&
+                participant.avatarUrl.isNullOrBlank() &&
+                !currentUserAvatarUrl.isNullOrBlank()
+            ) {
+                participant.copy(avatarUrl = currentUserAvatarUrl)
+            } else {
+                participant
+            }
+        }
+        checkNearbyFriends()
     }
     
     private fun startLocationService() {
@@ -275,6 +293,7 @@ class ActiveRunViewModel @Inject constructor(
     }
     
     fun onLocationUpdate(location: Location) {
+        val isPaused = _uiState.value.isPaused
         val isMock = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             location.isMock
         } else {
@@ -282,13 +301,17 @@ class ActiveRunViewModel @Inject constructor(
             location.isFromMockProvider
         }
 
-        if (!isMock && location.accuracy > MAX_ACCEPTED_ACCURACY_METERS) return
+        val maxAcceptedAccuracy = when {
+            isMock -> Float.MAX_VALUE
+            isPaused && _uiState.value.currentLatitude == null -> INITIAL_FIX_MAX_ACCEPTED_ACCURACY_METERS
+            isPaused -> PAUSED_MODE_MAX_ACCEPTED_ACCURACY_METERS
+            else -> MAX_ACCEPTED_ACCURACY_METERS
+        }
+        if (location.accuracy > maxAcceptedAccuracy) return
 
         if (shouldIgnoreAsGpsDrift(location = location, previousLocation = lastLocation, isMock = isMock)) {
             return
         }
-        
-        val isPaused = _uiState.value.isPaused
 
         if (!isPaused) {
             lastMovingLocation?.let { last ->
@@ -700,6 +723,8 @@ class ActiveRunViewModel @Inject constructor(
 
     private companion object {
         const val MAX_ACCEPTED_ACCURACY_METERS = 15f
+        const val PAUSED_MODE_MAX_ACCEPTED_ACCURACY_METERS = 40f
+        const val INITIAL_FIX_MAX_ACCEPTED_ACCURACY_METERS = 80f
         const val MIN_DISTANCE_DELTA_METERS = 1.5
         const val MIN_MOVEMENT_SPEED_MPS = 0.9
         const val MAX_REALISTIC_SPEED_MPS = 12.0

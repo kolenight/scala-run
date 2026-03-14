@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,6 +36,7 @@ import android.widget.TextView
 import android.widget.ImageView
 import android.view.Gravity
 import android.graphics.drawable.GradientDrawable
+import coil.compose.AsyncImage
 import coil.load
 
 @Composable
@@ -224,12 +226,14 @@ fun ActiveRunScreen(
             exit = slideOutVertically { it } + fadeOut(),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 120.dp)
                 .padding(horizontal = 16.dp)
+                .navigationBarsPadding()
+                .padding(bottom = NEARBY_NOTIFICATION_BOTTOM_PADDING.dp)
         ) {
             uiState.nearbyFriend?.let { friend ->
                 NearbyFriendNotification(
                     friendName = friend.userName,
+                    friendAvatarUrl = friend.avatarUrl,
                     onInvite = viewModel::inviteNearbyFriend,
                     onDismiss = { viewModel.dismissProximityInvite(friend.userId) }
                 )
@@ -286,6 +290,7 @@ private const val CAMERA_RECENTER_DISTANCE_METERS = 4f
 private const val FOLLOW_MIN_ZOOM = 17.5f
 private const val RECENTER_BUTTON_ZOOM = 18.5f
 private const val RECENTER_BUTTON_BOTTOM_PADDING = 232
+private const val NEARBY_NOTIFICATION_BOTTOM_PADDING = 168
 
 @Composable
 private fun StatsOverlay(
@@ -490,6 +495,7 @@ private fun ControlsPanel(
 @Composable
 private fun NearbyFriendNotification(
     friendName: String,
+    friendAvatarUrl: String?,
     onInvite: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -505,7 +511,31 @@ private fun NearbyFriendNotification(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.PersonPinCircle, null, tint = Color.White)
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (friendAvatarUrl.isNullOrBlank()) {
+                    Icon(
+                        Icons.Default.Person,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                } else {
+                    AsyncImage(
+                        model = friendAvatarUrl,
+                        contentDescription = friendName,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+            }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(

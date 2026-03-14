@@ -10,7 +10,8 @@ data class FriendDto(
     val id: String,
     val username: String,
     val email: String,
-    val status: String // PENDING, ACCEPTED, DECLINED
+    val status: String, // PENDING, ACCEPTED, DECLINED
+    val avatarUrl: String? = null
 )
 
 @Serializable
@@ -26,7 +27,8 @@ data class UserSearchDto(
     val id: String,
     val username: String,
     val email: String,
-    val friendshipStatus: String? = null // null = not friends, PENDING, ACCEPTED
+    val friendshipStatus: String? = null, // null = not friends, PENDING, ACCEPTED
+    val avatarUrl: String? = null
 )
 
 @Serializable
@@ -41,7 +43,8 @@ data class FriendProfileDto(
     val totalDistanceKm: Double,
     val monthDistanceKm: Double,
     val totalRuns: Int,
-    val achievements: List<String>
+    val achievements: List<String>,
+    val avatarUrl: String? = null
 )
 
 object Friendships : Table() {

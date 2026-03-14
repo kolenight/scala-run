@@ -36,6 +36,10 @@ data class InstantInviteMessage(
 )
 
 class RunSessionManager(private val userDao: UserDao) {
+    private data class UserIdentity(
+        val userName: String,
+        val avatarUrl: String?
+    )
 
     /**
      * meetingId -> активные WebSocket‑сессии этого забега
@@ -56,16 +60,20 @@ class RunSessionManager(private val userDao: UserDao) {
         ConcurrentHashMap<WebSocketSession, Pair<String /* meetingId */, String /* userId */>>()
 
     /**
-     * Кэш имён пользователей, чтобы не ходить в БД каждый раз.
+     * Кэш данных пользователя, чтобы не ходить в БД каждый раз.
      */
-    private val userNameCache = ConcurrentHashMap<String, String>()
+    private val userIdentityCache = ConcurrentHashMap<String, UserIdentity>()
 
     /**
-     * Получить имя пользователя из кэша или БД.
+     * Получить данные пользователя из кэша или БД.
      */
-    private suspend fun resolveUserName(userId: String): String {
-        return userNameCache.getOrPut(userId) {
-            userDao.findUserById(userId)?.username ?: "Runner"
+    private suspend fun resolveUserIdentity(userId: String): UserIdentity {
+        return userIdentityCache.getOrPut(userId) {
+            val user = userDao.findUserById(userId)
+            UserIdentity(
+                userName = user?.username ?: "Runner",
+                avatarUrl = user?.avatarUrl
+            )
         }
     }
 
@@ -79,7 +87,7 @@ class RunSessionManager(private val userDao: UserDao) {
             ConcurrentHashMap()
         }
 
-        val userName = resolveUserName(userId)
+        val userIdentity = resolveUserIdentity(userId)
 
         // Если участник уже был, просто помечаем онлайн
         val existing = meetingParticipants[userId]
@@ -87,11 +95,12 @@ class RunSessionManager(private val userDao: UserDao) {
 
         val updated = (existing ?: ParticipantDto(
             userId = userId,
-            userName = userName,
-            avatarUrl = null,
+            userName = userIdentity.userName,
+            avatarUrl = userIdentity.avatarUrl,
             joinedAt = nowIso
         )).copy(
-            userName = userName,
+            userName = userIdentity.userName,
+            avatarUrl = userIdentity.avatarUrl,
             isOnline = true
         )
 
@@ -106,12 +115,13 @@ class RunSessionManager(private val userDao: UserDao) {
         if (storedMeetingId != null && userId != null) {
             val meetingParticipants = participants[storedMeetingId]
             if (meetingParticipants != null) {
+                val cachedIdentity = userIdentityCache[userId]
                 meetingParticipants[userId] = meetingParticipants[userId]
                     ?.copy(isOnline = false)
                     ?: ParticipantDto(
                         userId = userId,
-                        userName = userNameCache[userId] ?: "Runner",
-                        avatarUrl = null,
+                        userName = cachedIdentity?.userName ?: "Runner",
+                        avatarUrl = cachedIdentity?.avatarUrl,
                         isOnline = false,
                         joinedAt = Instant.now().toString()
                     )
@@ -168,18 +178,19 @@ class RunSessionManager(private val userDao: UserDao) {
             ConcurrentHashMap()
         }
 
-        val userName = resolveUserName(userId)
+        val userIdentity = resolveUserIdentity(userId)
 
         val existing = meetingParticipants[userId]
         val joinedAtIso = existing?.joinedAt ?: Instant.ofEpochMilli(update.timestamp).toString()
 
         val updated = (existing ?: ParticipantDto(
             userId = userId,
-            userName = userName,
-            avatarUrl = null,
+            userName = userIdentity.userName,
+            avatarUrl = userIdentity.avatarUrl,
             joinedAt = joinedAtIso
         )).copy(
-            userName = userName,
+            userName = userIdentity.userName,
+            avatarUrl = userIdentity.avatarUrl,
             currentLatitude = update.latitude,
             currentLongitude = update.longitude,
             distanceCovered = (update.distanceMeters ?: 0.0) / 1000.0, // Convert to KM

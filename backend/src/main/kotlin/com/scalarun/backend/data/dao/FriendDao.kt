@@ -115,7 +115,8 @@ class FriendDao {
                     id = row[Users.id].toString(),
                     username = row[Users.username],
                     email = row[Users.email],
-                    status = "ACCEPTED"
+                    status = "ACCEPTED",
+                    avatarUrl = row[Users.avatarUrl]
                 )
             }
 
@@ -131,7 +132,8 @@ class FriendDao {
                     id = row[Users.id].toString(),
                     username = row[Users.username],
                     email = row[Users.email],
-                    status = "ACCEPTED"
+                    status = "ACCEPTED",
+                    avatarUrl = row[Users.avatarUrl]
                 )
             }
 

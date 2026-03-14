@@ -17,6 +17,8 @@ class RunningSessionSocket @Inject constructor(
     private val gson: com.google.gson.Gson
 ) {
     private var webSocket: WebSocket? = null
+    @Volatile
+    private var pendingLocationPayload: String? = null
     private val _participants = MutableStateFlow<List<Participant>>(emptyList())
     val participants: StateFlow<List<Participant>> = _participants.asStateFlow()
 
@@ -34,6 +36,11 @@ class RunningSessionSocket @Inject constructor(
         webSocket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 Log.d("RunningSocket", "Connected to session $meetingId")
+                pendingLocationPayload?.let { payload ->
+                    if (webSocket.send(payload)) {
+                        pendingLocationPayload = null
+                    }
+                }
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
@@ -81,7 +88,10 @@ class RunningSessionSocket @Inject constructor(
 
     fun sendLocation(location: NetworkLocationPoint) {
         val json = gson.toJson(location)
-        webSocket?.send(json)
+        val wasSent = webSocket?.send(json) == true
+        if (!wasSent) {
+            pendingLocationPayload = json
+        }
     }
 
     fun sendMessage(text: String) {
@@ -91,6 +101,7 @@ class RunningSessionSocket @Inject constructor(
     fun disconnect() {
         webSocket?.close(1000, "User left")
         webSocket = null
+        pendingLocationPayload = null
         _participants.value = emptyList()
     }
 }

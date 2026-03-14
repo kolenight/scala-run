@@ -66,7 +66,8 @@ fun Route.friendRoutes(
                             id = user.id,
                             username = user.username,
                             email = user.email,
-                            friendshipStatus = status
+                            friendshipStatus = status,
+                            avatarUrl = user.avatarUrl
                         )
                     }
                 call.respond(results)
@@ -158,7 +159,8 @@ fun Route.friendRoutes(
                     totalDistanceKm = totalDistanceKm,
                     monthDistanceKm = monthDistanceKm,
                     totalRuns = totalRuns,
-                    achievements = achievements.toList()
+                    achievements = achievements.toList(),
+                    avatarUrl = friendUser.avatarUrl
                 )
 
                 call.respond(profile)

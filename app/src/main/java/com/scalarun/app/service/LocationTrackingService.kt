@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.location.Location
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
@@ -15,9 +16,8 @@ import com.scalarun.app.ScalaRunApp
 import com.scalarun.app.presentation.MainActivity
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import javax.inject.Inject
+import kotlin.math.abs
 
 @AndroidEntryPoint
 class LocationTrackingService : Service() {
@@ -42,11 +42,12 @@ class LocationTrackingService : Service() {
     
     private val locationRequest = LocationRequest.Builder(
         Priority.PRIORITY_HIGH_ACCURACY,
-        1500L
+        1000L
     ).apply {
-        setMinUpdateIntervalMillis(1000L)
+        setMinUpdateIntervalMillis(800L)
         setMinUpdateDistanceMeters(2f)
-        setWaitForAccurateLocation(true)
+        setWaitForAccurateLocation(false)
+        setMaxUpdateDelayMillis(2000L)
     }.build()
     
     override fun onCreate() {
@@ -100,6 +101,11 @@ class LocationTrackingService : Service() {
     
     private fun startTracking() {
         try {
+            fusedLocationClient.lastLocation
+                .addOnSuccessListener { location ->
+                    emitFastLocationIfFresh(location)
+                }
+
             fusedLocationClient.requestLocationUpdates(
                 locationRequest,
                 locationCallback,
@@ -108,6 +114,16 @@ class LocationTrackingService : Service() {
         } catch (e: SecurityException) {
             // Permission not granted
             stopSelf()
+        }
+    }
+
+    private fun emitFastLocationIfFresh(location: Location?) {
+        if (location == null) return
+        val ageMs = abs(System.currentTimeMillis() - location.time)
+        if (ageMs > MAX_FAST_LOCATION_AGE_MS) return
+
+        serviceScope.launch {
+            locationTrackingManager.emitLocation(location)
         }
     }
     
@@ -134,6 +150,7 @@ class LocationTrackingService : Service() {
     companion object {
         const val CHANNEL_ID = ScalaRunApp.TRACKING_CHANNEL_ID
         const val NOTIFICATION_ID = 1001
+        private const val MAX_FAST_LOCATION_AGE_MS = 120_000L
         
         const val ACTION_START = "ACTION_START"
         const val ACTION_PAUSE = "ACTION_PAUSE"

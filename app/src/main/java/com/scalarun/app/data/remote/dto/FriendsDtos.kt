@@ -6,7 +6,8 @@ data class FriendDto(
     val id: String,
     val username: String,
     val email: String,
-    val status: String
+    val status: String,
+    @SerializedName("avatarUrl") val avatarUrl: String? = null
 )
 
 data class FriendRequestDto(
@@ -20,7 +21,8 @@ data class UserSearchDto(
     val id: String,
     val username: String,
     val email: String,
-    @SerializedName("friendshipStatus") val friendshipStatus: String?
+    @SerializedName("friendshipStatus") val friendshipStatus: String?,
+    @SerializedName("avatarUrl") val avatarUrl: String? = null
 )
 
 data class FriendRequestBody(
@@ -33,5 +35,6 @@ data class FriendProfileDto(
     @SerializedName("totalDistanceKm") val totalDistanceKm: Double,
     @SerializedName("monthDistanceKm") val monthDistanceKm: Double,
     @SerializedName("totalRuns") val totalRuns: Int,
-    @SerializedName("achievements") val achievements: List<String>
+    @SerializedName("achievements") val achievements: List<String>,
+    @SerializedName("avatarUrl") val avatarUrl: String? = null
 )

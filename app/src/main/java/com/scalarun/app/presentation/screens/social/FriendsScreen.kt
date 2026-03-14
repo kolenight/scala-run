@@ -15,12 +15,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
 import com.scalarun.app.R
 import com.scalarun.app.data.remote.dto.FriendDto
 import com.scalarun.app.data.remote.dto.FriendRequestDto
@@ -198,12 +200,23 @@ private fun FriendCard(
                 shape = CircleShape,
                 color = Primary.copy(alpha = 0.2f)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = friend.username.take(1).uppercase(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Primary
+                if (friend.avatarUrl.isNullOrBlank()) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = friend.username.take(1).uppercase(),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Primary
+                        )
+                    }
+                } else {
+                    AsyncImage(
+                        model = friend.avatarUrl,
+                        contentDescription = friend.username,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop
                     )
                 }
             }
@@ -452,12 +465,23 @@ private fun SearchResultCard(
                 shape = CircleShape,
                 color = Primary.copy(alpha = 0.15f)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = user.username.take(1).uppercase(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Primary
+                if (user.avatarUrl.isNullOrBlank()) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = user.username.take(1).uppercase(),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Primary
+                        )
+                    }
+                } else {
+                    AsyncImage(
+                        model = user.avatarUrl,
+                        contentDescription = user.username,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop
                     )
                 }
             }
