@@ -199,6 +199,7 @@
     
     <!-- Edit Profile -->
     <string name="change_photo">Change Photo</string>
+    <string name="avatar_url">Photo URL</string>
     <string name="display_name">Display Name(Login)</string>
     <string name="save_changes">Save Changes</string>
     <string name="new_meeting_title">New Meeting</string>
@@ -253,6 +254,7 @@
     <string name="resume">Resume</string>
     <string name="pause">Pause</string>
     <string name="finish">Finish</string>
+    <string name="center_on_me">Center on me</string>
 
     <!-- Run Summary -->
     <string name="run_completed">Workout Completed!</string>
@@ -301,9 +303,15 @@
     <string name="error_update_failed">Update failed</string>
     <string name="error_invalid_expired_code">Invalid or expired code</string>
     <string name="error_email_taken">Email already taken</string>
+    <string name="error_username_taken">Username already taken</string>
     <string name="error_user_exists">User already exists</string>
     <string name="error_invalid_credentials">Invalid credentials</string>
     <string name="error_password_same">New password cannot be the same as the old one</string>
+    <string name="error_invalid_photo_url">Invalid photo URL</string>
+    <string name="error_pick_photo_failed">Failed to pick photo</string>
+    <string name="error_photo_too_large">Photo is too large</string>
+    <string name="error_unsupported_photo_format">Unsupported photo format</string>
+    <string name="error_load_profile">Failed to load profile</string>
     
     <string name="success_reset_code_sent">If the email exists, a reset code has been sent</string>
     <string name="success_password_reset">Password reset successful</string>

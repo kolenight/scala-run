@@ -20,7 +20,8 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "RunSocial"
+rootProject.name = "ScalaRun"
+include(":app")
 include(":backend")
 
 // Avoid including :app on CI/Cloud platforms to prevent Android SDK errors
