@@ -3,5 +3,10 @@
   "build": {
     "builder": "DOCKERFILE",
     "dockerfilePath": "backend/Dockerfile"
+  },
+  "deploy": {
+    "volumes": {
+      "/app/uploads": "avatars-volume"
+    }
   }
 }
