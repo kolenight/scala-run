@@ -36,8 +36,10 @@ dependencies {
     implementation(libs.postgresql)
     implementation(libs.hicaricp)
     
-    // Email
-    implementation("com.sun.mail:javax.mail:1.6.2")
+    // Email API Client
+    implementation(libs.ktor.client.core)
+    implementation(libs.ktor.client.cio)
+    implementation(libs.ktor.client.content.negotiation)
     
     // Testing
     testImplementation(libs.ktor.server.tests)
