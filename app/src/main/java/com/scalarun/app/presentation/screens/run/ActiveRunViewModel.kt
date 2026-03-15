@@ -255,34 +255,73 @@ class ActiveRunViewModel @Inject constructor(
     
     fun stopRun() {
         timerJob?.cancel()
-        _uiState.update { it.copy(isRunning = false) }
-        
+        _uiState.update { it.copy(isRunning = false, isPaused = true) }
+
         viewModelScope.launch {
-            saveRun()
-            stopLocationService()
-            
-            // Mark meeting as completed if this was a joint run
-            currentMeetingId?.let { meetingId ->
-                if (meetingId != "__GLOBAL__") {
-                    socialRepository.endMeeting(meetingId)
-                }
+            val meetingIdToClose = currentMeetingId
+
+            runCatching { saveRun() }
+                .onFailure { it.printStackTrace() }
+
+            runCatching { stopLocationService() }
+                .onFailure { it.printStackTrace() }
+
+            if (!meetingIdToClose.isNullOrBlank() && meetingIdToClose != "__GLOBAL__") {
+                runCatching { socialRepository.endMeeting(meetingIdToClose) }
+                    .onFailure { it.printStackTrace() }
             }
-            
-            socialRepository.disconnectFromMeeting(currentMeetingId ?: "__GLOBAL__")
+
+            runCatching {
+                socialRepository.disconnectFromMeeting(meetingIdToClose ?: "__GLOBAL__")
+            }.onFailure { it.printStackTrace() }
+
+            resetRuntimeRunState()
+            clearPersistedRunState()
+
             _uiState.update { 
                 it.copy(
+                    isRunning = false,
+                    isPaused = true,
+                    isJointRun = false,
+                    isJoiningMeeting = false,
+                    nearbyFriend = null,
+                    canInviteNearby = false,
+                    showInviteDialog = false,
+                    incomingInvite = null,
                     isCompleted = true, 
                     completedRunId = currentRunId
                 )
             }
-            clearPersistedRunState()
         }
     }
     
     fun discardRun() {
         timerJob?.cancel()
-        _uiState.update { ActiveRunUiState() }
-        clearPersistedRunState()
+        viewModelScope.launch {
+            val meetingIdToClose = currentMeetingId
+            runCatching { stopLocationService() }
+                .onFailure { it.printStackTrace() }
+            runCatching {
+                socialRepository.disconnectFromMeeting(meetingIdToClose ?: "__GLOBAL__")
+            }.onFailure { it.printStackTrace() }
+
+            resetRuntimeRunState()
+            clearPersistedRunState()
+            _uiState.update { ActiveRunUiState() }
+        }
+    }
+
+    private fun resetRuntimeRunState() {
+        socialJob?.cancel()
+        socialJob = null
+        latestSocketParticipants = emptyList()
+        _participants.value = emptyList()
+        declinedProximityFriendIds.clear()
+        lastLocation = null
+        lastMovingLocation = null
+        totalDistanceMeters = 0.0
+        currentMeetingId = null
+        savedStateHandle["meetingId"] = null
     }
     
     private fun startTimer() {
@@ -723,6 +762,7 @@ class ActiveRunViewModel @Inject constructor(
 
     private fun clearPersistedRunState() {
         savedStateHandle[STATE_KEY_RUNNING] = false
+        savedStateHandle["meetingId"] = null
         savedStateHandle.remove<Long>(STATE_KEY_RUN_START_TIME)
         savedStateHandle.remove<Long>(STATE_KEY_PAUSED_DURATION)
         savedStateHandle.remove<Long>(STATE_KEY_PAUSE_START_TIME)

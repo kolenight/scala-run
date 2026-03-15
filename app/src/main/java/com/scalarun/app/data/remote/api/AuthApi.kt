@@ -4,6 +4,7 @@ import com.scalarun.app.data.remote.dto.AuthResponse
 import com.scalarun.app.data.remote.dto.AvatarUploadResponse
 import com.scalarun.app.data.remote.dto.ChangePasswordRequest
 import com.scalarun.app.data.remote.dto.ChangePhotoRequest
+import com.scalarun.app.data.remote.dto.CurrentUserResponse
 import com.scalarun.app.data.remote.dto.LoginRequest
 import com.scalarun.app.data.remote.dto.RegisterRequest
 import com.scalarun.app.data.remote.dto.UpdateEmailRequest
@@ -14,6 +15,7 @@ import okhttp3.MultipartBody
 import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.Part
@@ -24,6 +26,9 @@ interface AuthApi {
 
     @POST("api/auth/login")
     suspend fun login(@Body request: LoginRequest): Response<AuthResponse>
+
+    @GET("api/auth/me")
+    suspend fun getCurrentUser(): Response<CurrentUserResponse>
 
     @POST("api/auth/change-password")
     suspend fun changePassword(@Body request: ChangePasswordRequest): Response<ResponseBody>

@@ -50,16 +50,17 @@ class AuthRepositoryImpl @Inject constructor(
             if (response.isSuccessful && response.body() != null) {
                 val authResponse = response.body()!!
                 saveTokens(authResponse.token, authResponse.userId)
-                
-                val user = User(
+
+                val fallbackUser = User(
                     id = authResponse.userId,
                     email = email,
                     displayName = authResponse.username,
                     avatarUrl = authResponse.avatarUrl
                 )
-                userDao.deleteAll()
-                userDao.insert(UserEntity.fromDomain(user))
-                Result.success(user)
+                upsertCurrentUser(fallbackUser)
+
+                val hydratedUser = syncCurrentUserFromNetwork().getOrNull() ?: fallbackUser
+                Result.success(hydratedUser)
             } else {
                 val errorMsg = response.errorBody()?.string() ?: "Login failed"
                 Result.failure(Exception(errorMsg))
@@ -77,16 +78,17 @@ class AuthRepositoryImpl @Inject constructor(
             if (response.isSuccessful && response.body() != null) {
                 val authResponse = response.body()!!
                 saveTokens(authResponse.token, authResponse.userId)
-                
-                val user = User(
+
+                val fallbackUser = User(
                     id = authResponse.userId,
                     email = email,
                     displayName = authResponse.username,
                     avatarUrl = authResponse.avatarUrl
                 )
-                userDao.deleteAll()
-                userDao.insert(UserEntity.fromDomain(user))
-                Result.success(user)
+                upsertCurrentUser(fallbackUser)
+
+                val hydratedUser = syncCurrentUserFromNetwork().getOrNull() ?: fallbackUser
+                Result.success(hydratedUser)
             } else {
                 val errorMsg = response.errorBody()?.string()?.takeIf { it.isNotBlank() }
                     ?: "Registration failed"
@@ -102,8 +104,11 @@ class AuthRepositoryImpl @Inject constructor(
     }
     
     override suspend fun getCurrentUser(): User? {
-        // For now, return from local DB. Later maybe fetch from API /users/me
-        return userDao.getCurrentUser()?.toDomain()
+        val localUser = userDao.getCurrentUser()?.toDomain()
+        if (localUser == null || localUser.avatarUrl.isNullOrBlank()) {
+            return syncCurrentUserFromNetwork().getOrNull() ?: localUser
+        }
+        return localUser
     }
     
     override fun observeCurrentUser(): Flow<User?> {
@@ -120,6 +125,15 @@ class AuthRepositoryImpl @Inject constructor(
 
         if (!isValidSession && (!userId.isNullOrBlank() || !token.isNullOrBlank())) {
             clearLocalAuthState()
+        }
+
+        if (isValidSession) {
+            runCatching {
+                val localUser = userDao.getCurrentUser()
+                if (localUser == null || localUser.avatarUrl.isNullOrBlank()) {
+                    syncCurrentUserFromNetwork()
+                }
+            }
         }
 
         return isValidSession
@@ -270,6 +284,53 @@ class AuthRepositoryImpl @Inject constructor(
         context.dataStore.edit { prefs ->
             prefs[PrefsKeys.ACCESS_TOKEN] = accessToken
             prefs[PrefsKeys.USER_ID] = userId
+        }
+    }
+
+    private suspend fun syncCurrentUserFromNetwork(): Result<User> {
+        return try {
+            val response = authApi.getCurrentUser()
+            if (response.isSuccessful && response.body() != null) {
+                val dto = response.body()!!
+                val remoteUser = User(
+                    id = dto.id,
+                    email = dto.email,
+                    displayName = dto.username,
+                    avatarUrl = dto.avatarUrl
+                )
+                upsertCurrentUser(remoteUser)
+                Result.success(remoteUser)
+            } else {
+                val errorMsg = response.errorBody()?.string()?.takeIf { it.isNotBlank() }
+                    ?: "Failed to load current user"
+                Result.failure(Exception(errorMsg))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    private suspend fun upsertCurrentUser(user: User) {
+        val existing = userDao.getById(user.id)
+        val mergedUser = if (existing != null) {
+            user.copy(
+                level = existing.level,
+                totalDistanceMeters = existing.totalDistanceMeters,
+                totalTimeMillis = existing.totalTimeMillis,
+                totalRuns = existing.totalRuns,
+                weeklyDistanceMeters = existing.weeklyDistanceMeters,
+                monthlyDistanceMeters = existing.monthlyDistanceMeters,
+                createdAt = existing.createdAt
+            )
+        } else {
+            user
+        }
+
+        if (existing == null) {
+            userDao.deleteAll()
+            userDao.insert(UserEntity.fromDomain(mergedUser))
+        } else {
+            userDao.update(UserEntity.fromDomain(mergedUser))
         }
     }
 

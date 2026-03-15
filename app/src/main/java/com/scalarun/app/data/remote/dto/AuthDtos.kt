@@ -18,6 +18,13 @@ data class AuthResponse(
     val avatarUrl: String? = null
 )
 
+data class CurrentUserResponse(
+    val id: String,
+    val email: String,
+    val username: String,
+    val avatarUrl: String? = null
+)
+
 data class ChangePasswordRequest(
     val oldPassword: String,
     val newPassword: String

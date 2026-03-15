@@ -8,6 +8,7 @@ import com.scalarun.backend.data.models.AuthResponse
 import com.scalarun.backend.data.models.LoginRequest
 import com.scalarun.backend.data.models.PasswordResetTokens
 import com.scalarun.backend.data.models.RegisterRequest
+import com.scalarun.backend.data.models.User
 import org.jetbrains.exposed.sql.*
 import java.net.URI
 import java.time.LocalDateTime
@@ -127,6 +128,12 @@ class AuthRepository(private val userDao: UserDao) {
         } else {
             Result.failure(Exception("User not found"))
         }
+    }
+
+    suspend fun getCurrentUser(userId: String): Result<User> {
+        val user = userDao.findUserById(userId)
+            ?: return Result.failure(Exception("User not found"))
+        return Result.success(user)
     }
 
     private fun generateToken(userId: String): String {

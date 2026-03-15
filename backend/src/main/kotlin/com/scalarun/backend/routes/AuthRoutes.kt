@@ -20,6 +20,7 @@ import io.ktor.server.request.port
 import io.ktor.server.request.receive
 import io.ktor.server.request.receiveMultipart
 import io.ktor.server.response.respond
+import io.ktor.server.routing.get
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
@@ -121,6 +122,29 @@ fun Route.authRoutes(repository: AuthRepository, emailService: com.scalarun.back
         }
 
         authenticate("auth-jwt") {
+            get("/me") {
+                val principal = call.principal<JWTPrincipal>()
+                val userId = principal?.getClaim("userId", String::class)
+                if (userId == null) {
+                    call.respond(HttpStatusCode.Unauthorized)
+                    return@get
+                }
+
+                repository.getCurrentUser(userId)
+                    .onSuccess { user ->
+                        call.respond(user)
+                    }
+                    .onFailure { e ->
+                        val message = e.message ?: "User not found"
+                        val statusCode = if (message.contains("not found", ignoreCase = true)) {
+                            HttpStatusCode.NotFound
+                        } else {
+                            HttpStatusCode.BadRequest
+                        }
+                        call.respond(statusCode, message)
+                    }
+            }
+
             post("/change-password") {
                 val principal = call.principal<JWTPrincipal>()
                 val userId = principal?.getClaim("userId", String::class)
