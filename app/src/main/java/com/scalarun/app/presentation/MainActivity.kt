@@ -67,6 +67,14 @@ class MainActivity : AppCompatActivity() {
             }
 
             ScalaRunTheme(darkTheme = darkTheme) {
+                val view = androidx.compose.ui.platform.LocalView.current
+                DisposableEffect(view) {
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                        view.isForceDarkAllowed = false
+                    }
+                    onDispose {}
+                }
+
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
