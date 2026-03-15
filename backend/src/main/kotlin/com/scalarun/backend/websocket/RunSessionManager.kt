@@ -105,6 +105,7 @@ class RunSessionManager(private val userDao: UserDao) {
         )
 
         meetingParticipants[userId] = updated
+        broadcastParticipantsSnapshot(meetingId, meetingParticipants.values.toList())
     }
 
     fun leave(meetingId: String, session: WebSocketSession) {
@@ -199,10 +200,14 @@ class RunSessionManager(private val userDao: UserDao) {
 
         meetingParticipants[userId] = updated
 
-        val snapshot = meetingParticipants.values.toList()
-        val json = Json.encodeToString(snapshot)
+        broadcastParticipantsSnapshot(meetingId, meetingParticipants.values.toList())
+    }
 
-        // Рассылаем актуальный список всем клиентам встречи (включая отправителя)
+    private suspend fun broadcastParticipantsSnapshot(
+        meetingId: String,
+        snapshot: List<ParticipantDto>
+    ) {
+        val json = Json.encodeToString(snapshot)
         sessions[meetingId]?.forEach { session ->
             try {
                 session.send(Frame.Text(json))

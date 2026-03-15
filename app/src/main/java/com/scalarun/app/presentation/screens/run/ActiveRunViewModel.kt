@@ -170,11 +170,24 @@ class ActiveRunViewModel @Inject constructor(
         socialJob?.cancel()
         val targetMeetingId = currentMeetingId ?: "__GLOBAL__"
         socialJob = viewModelScope.launch {
-            socialRepository.connectToMeeting(targetMeetingId).collect { participants ->
+            val participantsFlow = socialRepository.connectToMeeting(targetMeetingId)
+            publishCurrentLocationIfAvailable(targetMeetingId)
+            participantsFlow.collect { participants ->
                 latestSocketParticipants = participants
                 publishFilteredParticipants(targetMeetingId)
             }
         }
+    }
+
+    private suspend fun publishCurrentLocationIfAvailable(meetingId: String) {
+        val latitude = _uiState.value.currentLatitude ?: lastLocation?.latitude ?: return
+        val longitude = _uiState.value.currentLongitude ?: lastLocation?.longitude ?: return
+
+        socialRepository.updateMyLocation(
+            meetingId = meetingId,
+            location = LatLng(latitude, longitude),
+            distance = totalDistanceMeters
+        )
     }
 
     private fun publishFilteredParticipants(targetMeetingId: String = currentMeetingId ?: "__GLOBAL__") {
@@ -558,10 +571,7 @@ class ActiveRunViewModel @Inject constructor(
         viewModelScope.launch {
             // First disconnect from global
             socialRepository.disconnectFromMeeting(currentMeetingId ?: "__GLOBAL__")
-            
-            // Wait a bit to ensure clean disconnect
-            delay(500)
-            
+
             // Register as participant on the backend so this meeting shows in "Мои пробежки"
             socialRepository.joinMeeting(id)
             
