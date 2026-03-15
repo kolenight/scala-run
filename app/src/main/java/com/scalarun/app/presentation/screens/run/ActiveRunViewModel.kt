@@ -313,6 +313,8 @@ class ActiveRunViewModel @Inject constructor(
             @Suppress("DEPRECATION")
             location.isFromMockProvider
         }
+        val locationAgeMs = abs(System.currentTimeMillis() - location.time)
+        if (!isMock && locationAgeMs > MAX_LOCATION_AGE_MS) return
 
         val maxAcceptedAccuracy = when {
             isMock -> Float.MAX_VALUE
@@ -404,6 +406,10 @@ class ActiveRunViewModel @Inject constructor(
         if (isMock) return false
         val previous = previousLocation ?: return false
 
+        if (previous.accuracy > DRIFT_ANCHOR_MAX_ACCURACY_METERS) {
+            return false
+        }
+
         val distance = previous.distanceTo(location).toDouble()
         val uncertaintyRadius = max(previous.accuracy.toDouble(), location.accuracy.toDouble())
         if (distance <= uncertaintyRadius) {
@@ -413,6 +419,10 @@ class ActiveRunViewModel @Inject constructor(
         val timeDeltaSeconds = (location.time - previous.time) / 1000.0
         if (timeDeltaSeconds <= 0.0) {
             return true
+        }
+
+        if (timeDeltaSeconds >= DRIFT_SPEED_CHECK_WINDOW_SECONDS) {
+            return false
         }
 
         val derivedSpeed = distance / timeDeltaSeconds
@@ -739,6 +749,9 @@ class ActiveRunViewModel @Inject constructor(
         const val MIN_MOVEMENT_SPEED_MPS = 0.9
         const val MAX_REALISTIC_SPEED_MPS = 12.0
         const val MAX_ALLOWED_JUMP_METERS = 60.0
+        const val DRIFT_SPEED_CHECK_WINDOW_SECONDS = 25.0
+        const val DRIFT_ANCHOR_MAX_ACCURACY_METERS = 60f
+        const val MAX_LOCATION_AGE_MS = 30_000L
         const val STATE_KEY_RUNNING = "active_run_state_running"
         const val STATE_KEY_PAUSED = "active_run_state_paused"
         const val STATE_KEY_IS_JOINT_RUN = "active_run_state_joint"
