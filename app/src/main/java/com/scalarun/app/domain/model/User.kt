@@ -31,12 +31,20 @@ data class User(
     }
 }
 
-enum class UserLevel(val displayName: String, val minDistanceKm: Int) {
-    BEGINNER("Новичок", 0),
-    RUNNER("Бегун", 50),
-    ATHLETE("Атлет", 200),
-    MARATHONER("Марафонец", 500),
-    ULTRAMARATHONER("Ультрамарафонец", 1000);
+enum class UserLevel(val minDistanceKm: Int) {
+    BEGINNER(0),
+    RUNNER(50),
+    ATHLETE(200),
+    MARATHONER(500),
+    ULTRAMARATHONER(1000);
+    
+    val labelRes: Int get() = when(this) {
+        BEGINNER -> com.scalarun.app.R.string.user_level_beginner
+        RUNNER -> com.scalarun.app.R.string.user_level_runner
+        ATHLETE -> com.scalarun.app.R.string.user_level_athlete
+        MARATHONER -> com.scalarun.app.R.string.user_level_marathoner
+        ULTRAMARATHONER -> com.scalarun.app.R.string.user_level_ultramarathoner
+    }
     
     companion object {
         fun fromDistance(distanceKm: Double): UserLevel {

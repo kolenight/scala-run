@@ -395,4 +395,9 @@
     <string name="title_achievements">Награды</string>
 
     <string name="meeting_proximity_description">Started from proximity invite</string>
+    <string name="user_level_beginner">Новичок</string>
+    <string name="user_level_runner">Бегун</string>
+    <string name="user_level_athlete">Атлет</string>
+    <string name="user_level_marathoner">Марафонец</string>
+    <string name="user_level_ultramarathoner">Ультрамарафонец</string>
 </resources>

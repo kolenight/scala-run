@@ -163,7 +163,6 @@ fun LoginScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         singleLine = true,
                         isError = uiState.passwordError != null,
-                        textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.Center)
                     )
                     
                     // Password error

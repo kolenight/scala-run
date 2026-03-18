@@ -389,4 +389,9 @@
     <string name="title_achievements">Achievements</string>
 
     <string name="meeting_proximity_description">Started from proximity invite</string>
+    <string name="user_level_beginner">Beginner</string>
+    <string name="user_level_runner">Runner</string>
+    <string name="user_level_athlete">Athlete</string>
+    <string name="user_level_marathoner">Marathoner</string>
+    <string name="user_level_ultramarathoner">Ultramarathoner</string>
 </resources>

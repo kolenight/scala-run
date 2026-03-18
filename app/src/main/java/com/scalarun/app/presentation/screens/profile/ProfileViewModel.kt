@@ -16,7 +16,7 @@ import javax.inject.Inject
 data class ProfileUiState(
     val userName: String = "",
     val avatarUrl: String? = null,
-    val userLevel: String = "",
+    val userLevel: com.scalarun.app.util.UiText = com.scalarun.app.util.UiText.StringResource(com.scalarun.app.R.string.user_level_beginner),
     val totalDistanceKm: Double = 0.0,
     val totalTimeHours: Long = 0,
     val totalRuns: Int = 0,
@@ -45,7 +45,7 @@ class ProfileViewModel @Inject constructor(
                         it.copy(
                             userName = user.displayName,
                             avatarUrl = user.avatarUrl,
-                            userLevel = user.level.name
+                            userLevel = com.scalarun.app.util.UiText.StringResource(user.level.labelRes)
                         )
                     }
                 }
@@ -66,7 +66,7 @@ class ProfileViewModel @Inject constructor(
                     it.copy(
                         userName = user.displayName,
                         avatarUrl = user.avatarUrl,
-                        userLevel = user.level.name,
+                        userLevel = com.scalarun.app.util.UiText.StringResource(user.level.labelRes),
                         totalDistanceKm = distance / 1000.0,
                         totalTimeHours = duration / 3600000,
                         totalRuns = runs,
