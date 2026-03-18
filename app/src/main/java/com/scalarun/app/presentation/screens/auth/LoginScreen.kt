@@ -119,7 +119,7 @@ fun LoginScreen(
                         shape = RoundedCornerShape(12.dp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         singleLine = true,
-                        isError = uiState.emailError != null
+                        isError = uiState.emailError != null,
                     )
                     
                     // Email error
@@ -162,7 +162,8 @@ fun LoginScreen(
                                                else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         singleLine = true,
-                        isError = uiState.passwordError != null
+                        isError = uiState.passwordError != null,
+                        textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.Center)
                     )
                     
                     // Password error

@@ -14,7 +14,8 @@ data class FriendRequestDto(
     @SerializedName("fromUserId") val fromUserId: String,
     @SerializedName("fromUserName") val fromUserName: String,
     @SerializedName("fromUserEmail") val fromUserEmail: String,
-    @SerializedName("createdAt") val createdAt: String
+    @SerializedName("createdAt") val createdAt: String,
+    @SerializedName("avatarUrl") val avatarUrl: String? = null
 )
 
 data class UserSearchDto(

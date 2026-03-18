@@ -157,7 +157,8 @@ class FriendDao {
                     fromUserId = row[Users.id].toString(),
                     fromUserName = row[Users.username],
                     fromUserEmail = row[Users.email],
-                    createdAt = row[Friendships.createdAt].toString()
+                    createdAt = row[Friendships.createdAt].toString(),
+                    avatarUrl = row[Users.avatarUrl]
                 )
             }
     }

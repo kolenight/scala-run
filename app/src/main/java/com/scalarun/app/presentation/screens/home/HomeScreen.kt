@@ -60,7 +60,9 @@ fun HomeScreen(
                                 uiState.userName.takeIf { it.isNotEmpty() } ?: stringResource(R.string.default_user_name)
                             ),
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                         )
                         Text(
                             text = uiState.motivationText.asString(),

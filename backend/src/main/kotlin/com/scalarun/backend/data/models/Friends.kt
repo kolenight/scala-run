@@ -19,7 +19,8 @@ data class FriendRequestDto(
     val fromUserId: String,
     val fromUserName: String,
     val fromUserEmail: String,
-    val createdAt: String
+    val createdAt: String,
+    val avatarUrl: String? = null
 )
 
 @Serializable

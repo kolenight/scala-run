@@ -109,14 +109,14 @@ fun RegisterScreen(
                         // Display Name
                         OutlinedTextField(
                             value = displayName,
-                            onValueChange = { displayName = it },
+                            onValueChange = { if (it.length <= 21) displayName = it },
                             label = { Text(stringResource(R.string.display_name)) },
                             leadingIcon = {
                                 Icon(Icons.Default.Person, contentDescription = null)
                             },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            singleLine = true
+                            singleLine = true,
                         )
                         
                         Spacer(modifier = Modifier.height(16.dp))

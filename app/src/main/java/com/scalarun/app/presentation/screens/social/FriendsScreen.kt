@@ -329,12 +329,23 @@ private fun RequestCard(
                 shape = CircleShape,
                 color = Secondary.copy(alpha = 0.2f)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = request.fromUserName.take(1).uppercase(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Secondary
+                if (request.avatarUrl.isNullOrBlank()) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = request.fromUserName.take(1).uppercase(),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Secondary
+                        )
+                    }
+                } else {
+                    AsyncImage(
+                        model = request.avatarUrl,
+                        contentDescription = request.fromUserName,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop
                     )
                 }
             }

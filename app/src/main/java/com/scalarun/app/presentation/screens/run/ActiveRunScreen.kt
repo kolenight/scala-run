@@ -611,8 +611,7 @@ private fun createParticipantView(
         clipToOutline = true
 
         if (avatarUrl.isNullOrBlank()) {
-            setImageResource(android.R.drawable.ic_menu_myplaces)
-            setColorFilter(android.graphics.Color.WHITE)
+            setImageDrawable(null)
         } else {
             clearColorFilter()
             load(avatarUrl) {
