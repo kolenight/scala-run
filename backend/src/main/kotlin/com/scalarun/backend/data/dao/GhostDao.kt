@@ -3,6 +3,7 @@ package com.scalarun.backend.data.dao
 import com.scalarun.backend.data.DatabaseFactory.dbQuery
 import com.scalarun.backend.data.models.*
 import org.jetbrains.exposed.sql.*
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.*
