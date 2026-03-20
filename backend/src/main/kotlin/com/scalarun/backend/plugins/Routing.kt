@@ -8,6 +8,7 @@ import com.scalarun.backend.data.dao.UserDao
 import com.scalarun.backend.data.dao.FriendDao
 import com.scalarun.backend.routes.runRoutes
 import com.scalarun.backend.routes.friendRoutes
+import com.scalarun.backend.routes.ghostRoutes
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.http.content.staticFiles
@@ -24,7 +25,8 @@ fun Application.configureRouting(
     sessionManager: RunSessionManager,
     emailService: com.scalarun.backend.service.EmailService,
     friendDao: FriendDao,
-    userDao: UserDao
+    userDao: UserDao,
+    ghostDao: com.scalarun.backend.data.dao.GhostDao
 ) {
     val meetingDao = MeetingDao()
     val invitationDao = com.scalarun.backend.data.dao.MeetingInvitationDao()
@@ -42,5 +44,6 @@ fun Application.configureRouting(
         socketRoutes(sessionManager)
         meetingRoutes(meetingDao, invitationDao, runDao)
         friendRoutes(friendDao, userDao, runDao)
+        ghostRoutes(ghostDao)
     }
 }

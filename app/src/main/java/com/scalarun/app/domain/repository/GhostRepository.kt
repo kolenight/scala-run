@@ -9,4 +9,5 @@ interface GhostRepository {
     suspend fun getGhostTrackById(id: String): GhostTrack?
     suspend fun getPersonalBestForRoute(routeId: String): GhostTrack?
     suspend fun deleteGhostTrack(id: String)
+    suspend fun syncFromServer()
 }

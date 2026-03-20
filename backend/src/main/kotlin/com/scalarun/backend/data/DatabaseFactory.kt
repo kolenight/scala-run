@@ -22,6 +22,7 @@ object DatabaseFactory {
             SchemaUtils.createMissingTablesAndColumns(
                 Users,
                 Runs,
+                com.scalarun.backend.data.models.GhostTracks,
                 com.scalarun.backend.data.models.Meetings,
                 com.scalarun.backend.data.models.Participants,
                 com.scalarun.backend.data.models.PasswordResetTokens,

@@ -18,6 +18,7 @@ fun Application.module() {
     val userDao = UserDao()
     val runDao = RunDao()
     val friendDao = FriendDao()
+    val ghostDao = com.scalarun.backend.data.dao.GhostDao()
     val authRepository = AuthRepository(userDao)
     val sessionManager = RunSessionManager(userDao)
     val emailService = com.scalarun.backend.service.EmailService(environment.config)
@@ -25,5 +26,5 @@ fun Application.module() {
     configureSerialization()
     configureSecurity()
     configureSockets()
-    configureRouting(authRepository, runDao, sessionManager, emailService, friendDao, userDao)
+    configureRouting(authRepository, runDao, sessionManager, emailService, friendDao, userDao, ghostDao)
 }

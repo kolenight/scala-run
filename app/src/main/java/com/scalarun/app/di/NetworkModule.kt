@@ -119,6 +119,11 @@ object NetworkModule {
 
     @Provides
     @Singleton
+    fun provideGhostApi(retrofit: Retrofit): com.scalarun.app.data.remote.api.GhostApi =
+        retrofit.create(com.scalarun.app.data.remote.api.GhostApi::class.java)
+
+    @Provides
+    @Singleton
     fun provideFriendsRepository(friendsApi: com.scalarun.app.data.remote.api.FriendsApi): com.scalarun.app.domain.repository.FriendsRepository =
         com.scalarun.app.data.repository.FriendsRepositoryImpl(friendsApi)
 }

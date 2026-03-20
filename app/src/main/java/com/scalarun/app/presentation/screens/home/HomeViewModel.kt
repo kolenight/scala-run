@@ -36,6 +36,7 @@ class HomeViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val runRepository: RunRepository,
     private val achievementRepository: AchievementRepository,
+    private val ghostRepository: com.scalarun.app.domain.repository.GhostRepository,
     private val friendsRepository: com.scalarun.app.domain.repository.FriendsRepository,
     private val socialRepository: com.scalarun.app.domain.repository.SocialRepository
 ) : ViewModel() {
@@ -53,6 +54,7 @@ class HomeViewModel @Inject constructor(
             achievementRepository.initializeAchievements()
             
             runRepository.syncFromNetwork()
+            ghostRepository.syncFromServer()
             
             // Recalculate achievements from synced data
             val user = authRepository.getCurrentUser()
