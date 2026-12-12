@@ -43,3 +43,12 @@ dependencies {
     testImplementation(libs.ktor.server.tests)
     testImplementation(libs.kotlin.test.junit)
 }
+
+tasks.processResources {
+    // Ktor expects application.conf even in a fresh checkout.
+    if (!file("src/main/resources/application.conf").exists()) {
+        from("application.example.conf") {
+            rename { "application.conf" }
+        }
+    }
+}

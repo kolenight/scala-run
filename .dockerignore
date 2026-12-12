@@ -1,0 +1,5 @@
+.git
+.env
+**/build/
+**/.gradle/
+backend/src/main/resources/application.conf
